@@ -1,5 +1,16 @@
 # The Knowledge Tales
 
+> **Status (2026-11-30): the first complete animated video has been rendered by the autonomous media workers.**
+>
+> `npx tsx scripts/produce-demo.ts content/demo/turing-1936.json --sapi` drives the real pipeline through the API:
+> Asset Manager → Voice → Timeline → Captions / Sound / Preview → Render → QA / Thumbnails.
+> The output is a 48.6 s 1080×1920 MP4 in `output/productions/<code>/v1/`.
+>
+> Narration currently uses a clearly labelled local development voice, because no Sarvam key is configured; add `SARVAM_API_KEY` to `.env` to use Sarvam.
+>
+> Render benchmark: `npx tsx scripts/render-benchmark.ts` (see `docs/RENDER_BENCHMARK.md`). The default preset is **Lite** (SVG/2.5D, faster than real time at 1080p). **Standard** (Three.js + GLB on the iGPU) also works. **Cinematic** is not implemented.
+
+
 ### Phase 2B / 3A
 
 Discovery now feeds Research, Fact Verification, Story Writer, Hook Specialist,

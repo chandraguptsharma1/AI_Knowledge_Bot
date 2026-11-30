@@ -66,7 +66,7 @@ code, .mono { font-family: var(--mono); font-size: 0.86em; }
   .sidebar { display: none; }
   .main { padding: 18px 16px 96px; }
   .tabbar {
-    display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
+    display: grid; grid-auto-flow: column; grid-auto-columns: minmax(64px, 1fr); overflow-x: auto; scrollbar-width: none; position: fixed; bottom: 0; left: 0; right: 0; z-index: 50;
     background: rgba(14, 17, 24, 0.92); backdrop-filter: blur(14px); border-top: 1px solid var(--line);
     padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
   }
@@ -189,3 +189,24 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .card details, .card blockquote { min-width: 0; overflow-wrap: anywhere; }
 @media (max-width: 800px) { .tabbar { overflow-x: auto; justify-content: flex-start; } .tabbar .tab { min-width: 65px; flex-shrink: 0; } }
 @media (max-width: 480px) { .topic-actions { width: 100%; } .topic-actions .btn { flex: 1; } }
+
+/* ---------- Media ---------- */
+.asset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 12px; }
+.asset-card { padding: 10px; display: grid; gap: 6px; }
+.asset-card img { width: 100%; aspect-ratio: 1 / 1; object-fit: contain; background: #ece6d8; border-radius: 8px; }
+.asset-card .env img, .asset-card img.tall { aspect-ratio: 9 / 16; object-fit: cover; }
+.video-wrap { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 1fr); gap: 16px; align-items: start; }
+.video-wrap video { width: 100%; aspect-ratio: 9 / 16; background: #000; border-radius: 12px; }
+@media (max-width: 720px) { .video-wrap { grid-template-columns: minmax(0, 1fr); } .video-wrap video { max-height: 70vh; } }
+.thumbs { display: flex; gap: 8px; flex-wrap: wrap; }
+.thumbs img { width: 96px; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 8px; border: 2px solid transparent; }
+.thumbs img.sel { border-color: var(--gold); }
+.check { display: grid; grid-template-columns: 22px 150px minmax(0, 1fr); gap: 6px; font-size: 13px; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.check span:last-child { overflow-wrap: anywhere; color: var(--text-dim); }
+.form-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; }
+@media (max-width: 480px) {
+  .check { grid-template-columns: 18px 96px minmax(0, 1fr); }
+  .card { min-width: 0; }
+  .main .row > * { min-width: 0; }
+  .main a, .main span { overflow-wrap: anywhere; }
+}

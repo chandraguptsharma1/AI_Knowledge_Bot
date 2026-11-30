@@ -11,6 +11,8 @@ const NAV = [
   { href: '/research', label: 'Research', icon: 'R' },
   { href: '/ai', label: 'AI Config', icon: 'AI' },
   { href: '/pipeline', label: 'Pipeline', icon: '▤' },
+  { href: '/render', label: 'Render', icon: '▶' },
+  { href: '/assets', label: 'Assets', icon: '◈' },
   { href: '/bots', label: 'Bots', icon: '⚙' },
   { href: '/activity', label: 'Activity', icon: '≋' },
   { href: '/settings', label: 'Settings', icon: '☰' },

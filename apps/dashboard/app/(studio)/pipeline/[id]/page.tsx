@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { api, fmtUsd, timeAgo } from '@/lib/api';
 import { usePoll } from '@/lib/hooks';
 import { ErrorNote, StageStrip, StateBadge } from '@/components/ui';
+import { MediaPanel } from '@/components/MediaPanel';
 
 interface Detail {
   production: { id: string; code: string; title: string; state: string; previous_state: string | null; format: string; current_stage: string | null; last_error: string | null; cost_usd: number; created_at: string; is_fiction: boolean };
@@ -58,6 +59,7 @@ export default function ProductionDetail() {
       <ErrorNote error={msg?.endsWith('ok') ? undefined : msg} />
       {p.last_error && <div className="err-box" style={{ marginBottom: 14 }}>Last error: {p.last_error}</div>}
       <div className="card"><StageStrip state={p.state} previous={p.previous_state} /></div>
+      <MediaPanel productionId={p.id} />
 
       <div className="grid two mt">
         <div className="card">

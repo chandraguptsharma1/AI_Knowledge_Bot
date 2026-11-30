@@ -1,5 +1,27 @@
 # External API Setup
 
+## Sarvam AI text-to-speech (Voice Artist): adapter implemented, live use blocked until a key is added
+
+- **Contract verified 2026-11-30** against https://docs.sarvam.ai/api-reference-docs/text-to-speech/convert and https://docs.sarvam.ai/api/getting-started/pricing:
+  - `POST https://api.sarvam.ai/text-to-speech`, header `api-subscription-key`;
+  - body `text` (≤2,500 chars), `language_code` (`en-IN` for English), `model` (`bulbul:v3` default, `bulbul:v4-flash`), optional `speaker` (37 documented v3 speakers; v4-flash personas `<name>_<lang>_<style>`), `pace` 0.5–2, `pitch` −0.5–0.5, `loudness` 0.1–2.5, `speech_sample_rate`, `enable_preprocessing`, `output_audio_codec`;
+  - response `{ request_id, audios: [base64 WAV] }`.
+  - Pricing: ₹3.00 / 1,000 chars (v3, pay-as-you-go) and ₹2.00 (v4-flash), excluding GST.
+  - Rate limit 60 req/min on pay-as-you-go. 429 and 503 are retried later; 402 (insufficient quota) and 4xx are not retried.
+- **Setup:**
+  1. Put `SARVAM_API_KEY=...` in the server `.env`. Never paste it into chat; it is never sent to the browser.
+  2. Restart the API and the `voice` worker.
+  3. Dashboard → Render & Voice → **Test Sarvam connection** (synthesises one short sentence, about 50 characters).
+  4. Choose the model and speaker there. The defaults are the provider's (`bulbul:v3`, speaker unset).
+- **Cost tracking:** each call writes an `api_usage` row (`provider='sarvam'`, `units` = characters, `task` includes `cost_inr=`). USD cost is left at 0 because no exchange rate is configured; INR is recorded exactly.
+- **Without a key:** the voice stage is *blocked* (not failed, not faked). Supply narration per segment (`POST /api/productions/:id/narration/:segmentId` with `audio/wav` or `audio/mpeg`) or attach the package with `silent: true` for an explicitly silent demonstration.
+- **Tests:** unit tests use a mocked `fetch` and are labelled as such. **No live Sarvam test has run** because no key is configured.
+
+## FFmpeg (required for rendering)
+
+Install FFmpeg (Windows: `winget install Gyan.FFmpeg`). The engine looks for it in `FFMPEG_PATH`/`FFPROBE_PATH`, then `PATH`, then the WinGet package folder. Verify with `scripts/verify-ffmpeg.ps1`. Hardware encoders are optional: `render.encoder` = `libx264` (default) or `h264_qsv` / `h264_nvenc` / `h264_amf` when the hardware exists.
+
+
 ## Central AI Gateway — Phase 2B / 3A
 
 Set any ONE provider key in the server AND worker environment. Conventional

@@ -75,21 +75,21 @@ Source of truth: [packages/shared-types/src/bots.ts](../packages/shared-types/sr
 |---|---|---|---|---|---|---|
 | 01 | Trend Hunter | `trend-discovery` | io | 1 | — (works on topics, not productions) | **implemented** |
 | 02 | Topic Intelligence | `topic-scoring` | api | 4 | — (works on topics; approval creates a production at SCORED) | **implemented** (`heuristic-v1`) |
-| 03 | Research Agent | `research` | api | 2 | RESEARCHING | planned (after the AI gateway) |
-| 04 | Fact Verification | `fact-verification` | api | 2 | → VERIFIED | planned (after the AI gateway) |
-| 05 | Story Writer | `script-generation` | api | 2 | SCRIPTING | planned (Phase 3) |
-| 06 | Hook Specialist | `hook-generation` | api | 2 | — | planned (Phase 3) |
-| 07 | Script Critic | `script-review` | api | 2 | SCRIPT_REVIEW → SCRIPT_APPROVED | planned (Phase 3) |
-| 08 | Storyboard Director | `storyboarding` | api | 2 | STORYBOARDING | planned (Phase 3) |
-| 09 | Asset Manager | `asset-preparation` | cpu | 1 | ASSET_PREPARATION | planned (Phase 4) |
-| 10 | Voice Artist | `voice-generation` | api | 2 | VOICE_GENERATION | planned (Phase 5) |
-| 11 | Timeline Engineer | `timeline-preparation` | cpu | 2 | → TIMELINE_READY | planned (Phase 5) |
-| 12 | Animation Director | `scene-construction` | cpu | 1 | ANIMATING | planned (Phase 4, `lite` preset first) |
-| 13 | Sound Designer | `sound-design` | cpu | 2 | — | planned (Phase 5) |
-| 14 | Caption Editor | `captions` | cpu | 2 | — | planned (Phase 5) |
-| 15 | Thumbnail Designer | `thumbnail-generation` | cpu | 1 | — | planned (Phase 5) |
-| 16 | Render Worker | `final-rendering` | cpu | 1 (single render worker, D15) | RENDERING | planned (Phase 4–5) |
-| 17 | Quality Inspector | `quality-inspection` | cpu | 2 | QUALITY_CHECK | planned (Phase 5) |
+| 03 | Research Agent | `research` | api | 2 | RESEARCHING | **implemented** (AI; live acceptance blocked by missing credentials) |
+| 04 | Fact Verification | `fact-verification` | api | 2 | → VERIFIED | **implemented** (AI; live acceptance blocked by missing credentials) |
+| 05 | Story Writer | `script-generation` | api | 2 | SCRIPTING | **implemented** (AI; live acceptance blocked by missing credentials) |
+| 06 | Hook Specialist | `hook-generation` | api | 2 | — | **implemented** (AI; live acceptance blocked by missing credentials) |
+| 07 | Script Critic | `script-review` | api | 2 | SCRIPT_REVIEW → SCRIPT_APPROVED | **implemented** (AI; live acceptance blocked by missing credentials) |
+| 08 | Storyboard Director | `storyboarding` | api | 2 | STORYBOARDING | **implemented** (AI; live acceptance blocked by missing credentials) |
+| 09 | Asset Manager | `asset-preparation` | cpu | 1 | ASSET_PREPARATION | **implemented** |
+| 10 | Voice Artist | `voice-generation` | api | 2 | VOICE_GENERATION | **implemented** |
+| 11 | Timeline Engineer | `timeline-preparation` | io | 2 | → TIMELINE_READY | **implemented** |
+| 12 | Animation Director | `scene-construction` | cpu | 1 | ANIMATING (preview render) | **implemented** |
+| 13 | Sound Designer | `sound-design` | io | 2 | — | **implemented** |
+| 14 | Caption Editor | `captions` | io | 2 | — | **implemented** |
+| 15 | Thumbnail Designer | `thumbnail-generation` | cpu | 1 | — | **implemented** |
+| 16 | Render Worker | `final-rendering` | cpu | 1 (single render worker, D15) | RENDERING | **implemented** |
+| 17 | Quality Inspector | `quality-inspection` | cpu | 2 | QUALITY_CHECK (pass: stays, awaiting review; fail → NEEDS_MANUAL_REVIEW) | **implemented** |
 | 18 | Cloud Manager | `cloud-upload` | io | 2 | CLOUD_UPLOADING → REVIEW_READY | planned (Phase 6) |
 | 19 | Publishing Manager | `publishing` | io | 1 | YOUTUBE_UPLOADING | planned (Phase 7) |
 | 20 | Analytics Intelligence | `analytics` | io | 1 | — | planned (Phase 8) |
@@ -135,3 +135,20 @@ Each production queue has a matching dead-letter queue named `<queue>--dlq`.
 - **Outcome:** `qualified` if total ≥ `topics.qualify_threshold`, otherwise `scored`. Off-channel current-news topics (sports, shopping, utility searches, celebrity gossip, active politics, recent tragedies) are `rejected` with a reason. The anniversary feed is exempt from these rules.
 - **Auto-promotion:** when `topics.auto_promote` is true (default **false**), qualified topics become productions, up to `production.max_active`.
 - **Planned:** Phase 3 adds an LLM assessment of storytelling and animation feasibility through the AI gateway, recorded as a different `score_method`.
+
+
+## Media workers (Phase 4/5)
+
+All media workers take `{ specVersion, timelineHash?, renderOutputId? }` and run in separate processes. Artifacts are versioned in `media_artifacts` by `input_hash` and sha256. A cached artifact is reused only if its file still exists with the same hash.
+
+| Bot | Input | Output | Notes |
+|---|---|---|---|
+| asset-manager | `{mode:'import'}` (global) or `{mode:'prepare', specVersion}` | registry rows, thumbnails, `compiled_plan` | import verifies license evidence and optimises GLBs; prepare compiles the SDL v2 spec, and on `CompileError` writes `scene_exceptions` and moves the production to `NEEDS_MANUAL_REVIEW` |
+| voice | `{specVersion}` | `narration_segments` (+ WAV per segment) | Sarvam (`voice.sarvam` setting, validated against documented models/speakers/ranges), shared content-key cache in `output/cache/tts`, sentence chunking ≤2,500 chars, `api_usage` rows with `cost_inr` in `task`. Supplied audio is reused. A silent package has no audio. Without a key and without supplied audio: **blocked** (audit `voice.blocked`, `NEEDS_MANUAL_REVIEW`) |
+| timeline | `{specVersion}` | `timeline` (JSON) | FFprobe durations; next → captions, sound-design, animation in parallel |
+| captions | `{specVersion, timelineHash}` | `captions_srt` | phrase cues, overlap check |
+| sound-design | same | `soundtrack` (m4a) or silent marker | adelay placement, sidechain ducking, SFX, loudnorm −16 LUFS, limiter |
+| animation | same | `preview` (540×960) | single worker, real frame progress in `render_progress` |
+| renderer | same | `video_raw`, `final`, `render_outputs` | waits for soundtrack + captions via `RateLimitedError` (no attempt consumed); scene segments cached and retried |
+| quality-inspector | `+renderOutputId` | `quality_reports`, `qa_report`, `contact_sheet` | never approves visual quality |
+| thumbnail | `+renderOutputId` | 3 rows in `thumbnails` | frames from early/middle/late scenes |

@@ -7,6 +7,7 @@ import { authRoutes } from './routes/auth.js';
 import { systemRoutes } from './routes/system.js';
 import { productionRoutes } from './routes/productions.js';
 import { topicRoutes } from './routes/topics.js';
+import { mediaRoutes } from './routes/media.js';
 import { intelligenceRoutes } from './routes/intelligence.js';
 
 export async function buildApp() {
@@ -42,6 +43,7 @@ export async function buildApp() {
   await app.register(authRoutes);
   await app.register(systemRoutes);
   await app.register(topicRoutes);
+  await app.register(mediaRoutes);
   await app.register(intelligenceRoutes);
   return app;
 }

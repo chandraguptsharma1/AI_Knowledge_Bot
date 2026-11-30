@@ -1,0 +1,35 @@
+{
+  "schemaVersion": "2.0",
+  "id": "benchmark-lab-5s",
+  "title": "Render benchmark: the bubbling flask",
+  "period": "modern",
+  "cast": [{ "id": "ada", "character": "dr_ada" }],
+  "captions": { "position": "top", "accent": "#f2b84b", "burnIn": true },
+  "scenes": [
+    {
+      "id": "S01",
+      "durationSeconds": 5,
+      "environment": "laboratory",
+      "camera": { "preset": "push_in", "target": "ada" },
+      "characters": [
+        {
+          "castId": "ada", "x": 170, "facing": "right", "expression": "neutral",
+          "actions": [
+            { "action": "walk", "start": 0.0, "end": 0.36, "toX": 470 },
+            { "action": "look_right", "start": 0.36, "end": 0.5 },
+            { "action": "surprise", "start": 0.54, "end": 0.74 },
+            { "action": "point", "start": 0.76, "end": 1.0 }
+          ],
+          "expressions": [{ "expression": "thinking", "at": 0.36 }, { "expression": "surprised", "at": 0.54 }, { "expression": "excited", "at": 0.76 }]
+        }
+      ],
+      "props": [
+        { "id": "desk", "asset": "desk", "x": 760 },
+        { "id": "bottle", "asset": "khronos_water_bottle", "on": "desk", "x": 690, "scale": 1.0, "alternatives": [] },
+        { "id": "flask", "asset": "flask", "on": "desk", "x": 840, "variant": "green", "animate": { "animation": "bubble", "start": 0.45, "end": 1.0 } }
+      ],
+      "diagrams": [{ "type": "label", "text": "It's reacting!", "x": 700, "y": 840, "start": 0.7, "end": 1.0, "pointTo": [845, 1120] }],
+      "transition": "cut"
+    }
+  ]
+}

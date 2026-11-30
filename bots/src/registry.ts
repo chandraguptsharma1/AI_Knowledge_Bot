@@ -3,6 +3,7 @@ import type { BotWorkerOptions } from '@tkt/queue-sdk';
 import { diagnosticsHandler } from './diagnostics/handler.js';
 import { trendHunterHandler, trendHunterOnStart } from './trend-hunter/handler.js';
 import { topicIntelligenceHandler } from './topic-intelligence/handler.js';
+import { assetManagerHandler, voiceHandler, timelineHandler, animationHandler, soundDesignHandler, captionsHandler, thumbnailHandler, rendererHandler, qualityHandler } from './media/handlers.js';
 import { researchHandler, factCheckerHandler, storyWriterHandler, hookHandler, criticHandler, storyboardHandler } from './intelligence/handlers.js';
 
 export interface BotRegistration extends BotWorkerOptions {
@@ -26,6 +27,15 @@ export const REGISTRY: Record<string, BotRegistration> = {
   'hook-specialist': {definition:fromSpec('hook-specialist'),handler:hookHandler},
   'script-critic': {definition:fromSpec('script-critic'),handler:criticHandler},
   storyboard: {definition:fromSpec('storyboard'),handler:storyboardHandler},
+  'asset-manager': { definition: fromSpec('asset-manager'), handler: assetManagerHandler },
+  voice: { definition: fromSpec('voice'), handler: voiceHandler },
+  timeline: { definition: fromSpec('timeline'), handler: timelineHandler },
+  animation: { definition: fromSpec('animation'), handler: animationHandler },
+  'sound-design': { definition: fromSpec('sound-design'), handler: soundDesignHandler },
+  captions: { definition: fromSpec('captions'), handler: captionsHandler },
+  thumbnail: { definition: fromSpec('thumbnail'), handler: thumbnailHandler },
+  renderer: { definition: fromSpec('renderer'), handler: rendererHandler },
+  'quality-inspector': { definition: fromSpec('quality-inspector'), handler: qualityHandler },
   diagnostics: {
     definition: {
       id: 'diagnostics' as BotId,

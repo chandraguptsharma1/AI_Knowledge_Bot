@@ -1,5 +1,43 @@
 # Development Progress & Task List
 
+## Phase 4/5 update: lightweight animation engine and first complete video (2026-11-30)
+
+**Done and verified on real infrastructure:**
+
+- ✅ `@tkt/engine`:
+  - SDL v2 schema and Scene Compiler (reference validation, period accuracy guard, approved alternatives, lite fallbacks, non-essential simplification, scene exceptions);
+  - capability registry generated from the code;
+  - procedural SVG character rig: 24 actions, 10 expressions, deterministic blinking, 9 stable identities;
+  - 8 layered 2.5D environments and 20 procedural props;
+  - 11 camera presets, 5 transitions, 6 diagram types, burned-in phrase captions.
+- ✅ **Lite renderer** (resvg pool → FFmpeg) and **Standard renderer** (Chromium + Three.js on the Intel UHD via ANGLE D3D11, with GLB props, PBR, shadows and contact shadows). Cinematic is rejected as not implemented.
+- ✅ **Benchmark**: 150 frames at 540/720/1080 with both backends, all verified by FFprobe (docs/RENDER_BENCHMARK.md). Default is **Lite at 1080×1920, 1.26× real time**; Standard is 0.46×.
+- ✅ **Asset Manager**: library import with license-evidence verification, GLB inspection, glTF Transform optimisation (9.5 MB → 0.47 MB), pivot normalisation, sha256, duplicate detection, thumbnails (GLB via the Standard renderer), and 39 registered assets. Per-production compile and asset-usage tracking.
+- ✅ **Voice Artist** (Sarvam adapter verified against current docs, caching, chunking, usage/cost rows, blocked state), **Timeline Engineer**, **Caption Editor**, **Sound Designer**, **Animation Director** (preview), **Render Worker**, **Quality Inspector** (dimensions, fps, frame count, duration, faststart, audio, clipping, unexpected silence, black and frozen frames, caption timing, references, exceptions, contact sheet) and **Thumbnail Designer**. All nine run as independent processes on the existing `BotWorker` infrastructure.
+- ✅ **First complete video**: `TKT-0051` "The Machine That Didn't Exist", 48.6 s, 1080×1920, 30 fps, 1,457 frames, H.264 + AAC.
+  - 7 scenes and 2 consistent characters.
+  - Source-verified script (`content/demo/turing-1936.json`, every claim mapped to stored research sources).
+  - Narrated, with burned-in captions, 3 thumbnails, and QA technical checks passed.
+  - Produced by the real workers in about 52 s end to end.
+  - A second, independent run (`TKT-0052`) produced a **byte-identical** MP4 (same sha256).
+- ✅ **Dashboard**:
+  - Asset Library;
+  - Render & Voice (live frame progress, media queues, preset selection, Sarvam config and connection test, recent renders and downloads);
+  - production media panel (player with HTTP range, downloads, QA report, contact sheet, thumbnails, narration, scene exceptions, stage retry).
+
+**Not done, or blocked (honest status):**
+
+- ⛔ **Live Sarvam narration**: `SARVAM_API_KEY` is not configured, so no live Sarvam call has been made. The demo narration is a **local Windows SAPI voice (Microsoft David) used only as a development placeholder**. It's labelled as such in the database and the dashboard, isn't Sarvam, and **must not be published**. With a key configured, the same package can be re-run with `--sapi` omitted, and the voice worker synthesises it through Sarvam.
+- ⬜ The AI Storyboard Director still emits the v1 vocabulary storyboard; switching it to SDL v2 needs live AI credentials to validate. Render packages are attached by a human for now.
+- ⬜ No licensed music or SFX in the library yet. The Sound Designer supports both, and the demo soundtrack is narration only.
+- ⬜ Cloud upload, mobile approval and publishing (Phases 6–7).
+- 🟡 Visual polish needed:
+  - characters don't sit and write at the same time (write is done standing);
+  - some labels sit close to faces;
+  - Standard rooms are plain;
+  - a 39 px horizontal overflow remains low on the phone production page (in the older checkpoint/audit section).
+
+
 ## Phase 2B / 3A update — 2026-11-30
 
 Implemented: central gateway with six provider adapters; validated provider/model
@@ -57,7 +95,7 @@ _Last updated: 2026-11-30 (V1 lightweight strategy and Phase 2 discovery)_
 | Python | 3.12.7 |
 | Docker | 29.5.2, Compose v5.1.3 (daemon running) |
 | Git | 2.54 |
-| FFmpeg / FFprobe | **missing**: needed in Phase 4–5 (plan: install system FFmpeg or use Remotion's bundled binaries) |
+| FFmpeg / FFprobe | 9.1 (Gyan build via WinGet); libx264 and h264_qsv encode, nvenc/amf listed but unavailable |
 | Blender | **missing**: needed for asset conversion (Phase 4); optional if glTF Transform covers the formats in use |
 | pnpm | missing (npm workspaces used instead) |
 
@@ -133,14 +171,14 @@ YouTube OAuth (encrypted tokens), private uploads first, resumable upload recove
 | 4 | Worker crash and recovery without restarting the system | ✅ integration test |
 | 5 | Research claims keep their sources | ⬜ (schema ✅) |
 | 6 | Scripts reviewed and versioned | ⬜ (schema ✅) |
-| 7 | Storyboards pass strict schema validation | ⬜ |
-| 8 | Three.js renders real animated 3D scenes | ⬜ |
-| 9 | Character and asset libraries reused | ⬜ |
-| 10 | Sarvam narration synced with video | ⬜ |
-| 11 | Complete playable MP4 | ⬜ |
-| 12 | Invalid assets and render failures detected | ⬜ |
+| 7 | Storyboards pass strict schema validation | ✅ SDL v2 zod schema + compiler; unit tests for unknown actions, references, targets, overlaps, period guard, licensing |
+| 8 | Three.js renders real animated 3D scenes | ✅ Standard backend on Intel UHD (ANGLE D3D11) with an imported CC0 GLB; benchmark clips at 3 resolutions (low-poly V1 scope) |
+| 9 | Character and asset libraries reused | ✅ 9 characters / 8 environments / 22 props in the registry; `asset_usage` rows; identity test |
+| 10 | Sarvam narration synced with video | 🟡 sync pipeline ✅ (FFprobe master clock, measured offsets, captions within segments); live Sarvam ⛔ no API key, demo used a labelled local placeholder voice |
+| 11 | Complete playable MP4 | ✅ TKT-0051 / TKT-0052: 48.6 s 1080×1920 H.264 + AAC, faststart, QA passed |
+| 12 | Invalid assets and render failures detected | ✅ compiler exceptions, encoder-failure retry test, QA output validation test |
 | 13 | Upload to private cloud storage | ⬜ |
-| 14 | Mobile review | 🟡 PWA shell ✅ and phone layout checked (Playwright, 390×844); review page ⬜ |
+| 14 | Mobile review | 🟡 production media panel with player, QA and thumbnails, phone-checked; approval flow ⬜ (Phase 6) |
 | 15 | Approval tied to exact video version | ⬜ (schema ✅) |
 | 16 | Unapproved publishing blocked | 🟡 enforced in the state machine ✅; publisher ⬜ |
 | 17 | Approved videos enter the schedule | ⬜ |

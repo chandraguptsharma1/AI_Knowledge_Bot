@@ -11,6 +11,7 @@
     "@tkt/queue-sdk": "*",
     "@tkt/shared-types": "*",
     "fastify": "^5.2.1",
-    "zod": "^3.24.1"
+    "zod": "^3.24.1",
+    "@tkt/engine": "*"
   }
 }

@@ -1,5 +1,57 @@
 # Test Report
 
+## Phase 4/5 validation (2026-11-30)
+
+| Suite | Result |
+|---|---|
+| Typecheck (`npm run typecheck`) | ✅ |
+| Dashboard build (`npm run build -w @tkt/dashboard`) | ✅ (new `/assets`, `/render`, production media panel) |
+| Unit (`npm test`) | ✅ **56 / 56**: 40 existing + 16 new in `tests/unit/engine.test.ts` |
+| Integration (`npm run test:integration`) | ✅ **44 / 44** (66 s): 41 existing + 3 new in `tests/integration/media.test.ts` |
+
+**New unit tests** (`engine.test.ts`):
+
+- schema and compiler: unsupported action, unknown cast or character, bad references, interaction targets, overlapping actions, period guard → scene exception, non-essential drop, licensing (unlicensed / pending / lite fallback / GLB in Standard), cinematic rejected;
+- capability registry;
+- license evidence verification and tampering;
+- deterministic frames and character identity consistency;
+- frame math;
+- timeline from measured narration (offsets, captions inside segments, no overlaps, SRT format, missing and uncovered segments);
+- Sarvam adapter with **mocked HTTP only**: missing credentials, parameter validation, WAV parsing, 429 retryable, 402 not retryable, empty audio, chunking.
+
+**New integration tests** (`media.test.ts`, real FFmpeg, Postgres, Redis and worker processes):
+
+1. FFprobe audio duration extraction on a generated 1.5 s tone (±30 ms).
+2. Lite render of real MP4s:
+   - an unknown encoder is refused;
+   - a real runtime encoder failure (`h264_nvenc` with no NVIDIA GPU) is retried per scene and then surfaces;
+   - a second render reuses every cached scene segment;
+   - QA passes a valid file and fails a wrong-dimension, no-audio expectation.
+3. The nine media workers as separate processes:
+   - two productions (explicitly silent, and supplied-tone narration) run **concurrently** all the way to `QUALITY_CHECK` with QA passed, all nine artifact kinds present, and overlapping job runs across the two productions;
+   - a third production with neither credentials nor supplied audio is **blocked** (`NEEDS_MANUAL_REVIEW` plus a `voice.blocked` audit row).
+
+**Bugs found by these tests and fixed:**
+
+- unknown encoder names silently fell back to libx264;
+- the encoder `write()` hung forever when FFmpeg died mid-stream;
+- the `render.encoder` setting stored as an object by migration 003 wasn't understood.
+
+**Live runs (not mocked):**
+
+- Render benchmark, 6 clips: see `RENDER_BENCHMARK.md`.
+- Asset import: 39 assets, 2 GLBs license-verified, optimised and thumbnailed.
+- **TKT-0051** produced through the API and workers:
+  - 48.566 s, 1080×1920, 30.000 fps, 1,457 frames, H.264 yuv420p + AAC 48 kHz, faststart, 9.68 MB;
+  - peak −1.5 dBFS, mean −19.8 dB, no black or frozen frames;
+  - 35 caption cues, no overlaps;
+  - **QA passed**, flagged for human visual review.
+- **TKT-0052**: an independent re-run produced an identical sha256 (`1cc8c129…`).
+- Narration for both was the **Windows SAPI development placeholder voice**, not Sarvam.
+
+**Not tested:** live Sarvam (no key), physical phone playback, Standard backend inside the worker pipeline at full length (benchmarked and unit-covered, not used for the demo).
+
+
 ## Phase 2B / 3A validation — 2026-11-30
 
 - Baseline checkpoint: `2f4d9ac`, local only. Original 24 unit tests preserved.

@@ -1,5 +1,62 @@
 # Architecture
 
+## Phase 4/5 implementation: lightweight animation engine and media workers (2026-11-30)
+
+```text
+render package (SDL v2 JSON + narration text)          ← human-attached now; Storyboard Director later
+   │  POST /api/productions/:id/package   (validated by the compiler before it is stored)
+   ▼
+asset-manager ── compile: validate every reference, resolve assets, period guard,
+   │              fallbacks; failures → scene_exceptions + NEEDS_MANUAL_REVIEW
+   ▼
+voice ────────── Sarvam (cached by content key) | supplied WAV/MP3 | explicit silent
+   │              missing key + no supplied audio → BLOCKED (NEEDS_MANUAL_REVIEW, audited)
+   ▼
+timeline ─────── FFprobe-measured durations = master clock → scene frame ranges,
+   │              phrase captions within measured segments, sound-event frames
+   ├──► captions ──────── SRT export + timing validation          (parallel)
+   ├──► sound-design ──── narration placement, music ducking,     (parallel)
+   │                      SFX, loudnorm −16 LUFS, true-peak limit
+   └──► animation ─────── 540×960 preview render (single worker)
+             ▼
+        renderer ─────── waits for soundtrack + captions (RateLimitedError: no attempt
+             │           used), final render (lite: resvg worker pool; standard:
+             │           Chromium/Three.js), per-scene cached segments, concat,
+             │           mux AAC, +faststart → render_outputs
+             ├──► quality-inspector ── FFprobe/FFmpeg checks, contact sheet → awaiting human review
+             └──► thumbnail ────────── 3 candidates from real frames + SVG typography
+```
+
+**`@tkt/engine`** (new package) is pure and deterministic. It contains:
+
+- the SDL v2 schema;
+- the Scene Compiler;
+- the capability registry;
+- the procedural SVG character rig (24 actions, 10 expressions, blinking/gaze, stable identities);
+- 20 procedural props and 8 layered 2.5D environments;
+- camera presets with easing, anticipation and follow-through;
+- the timeline;
+- captions and diagrams;
+- the Lite and Standard backends;
+- FFmpeg tooling (encode, probe, mix, mux, QA, contact sheets);
+- glTF Transform inspection and optimisation;
+- the Sarvam adapter.
+
+It has no database dependency. The workers in `bots/src/media/` handle persistence (`render_specs`, `narration_segments`, `media_artifacts` versioned by input hash plus sha256, `render_progress`, `scene_exceptions`, `render_outputs`, `quality_reports`, `thumbnails`).
+
+### Decisions (continued)
+
+| # | Decision | Why |
+|---|---|---|
+| D17 | **Lite backend = SVG → resvg (Rust, CPU) in a `worker_threads` pool → raw RGBA piped to FFmpeg.** No browser in the default path. | Deterministic, font-controlled (bundled OFL Poppins), 1.26× real time at 1080p on this machine (RENDER_BENCHMARK.md). |
+| D18 | **Standard backend = Playwright Chromium + Three.js**, with a perspective camera calibrated so the z=0 plane matches the SVG stage exactly; the SVG foreground is composited on top. | Real 3D depth, lighting and GLB props on the Intel UHD (ANGLE D3D11) while reusing the same characters, schema and timeline. Limitation: GLB props always draw behind the SVG layer. |
+| D19 | **Remotion not used.** | Its license requires a paid company license above a small team size, and it adds a bundler or React render stack we don't need. Our frame function is already deterministic, and FFmpeg does composition, so the renderer stays replaceable (D14). |
+| D20 | Scenes render to separately cached segments (key = engine version + scene + neighbour + frame range + captions + output parameters), are retried individually, then concatenated by stream copy. | Scene-level retry and caching; unchanged scenes are never re-rendered. |
+| D21 | Narration is never fabricated. The Sarvam adapter follows the verified docs (bulbul:v3/v4-flash, `language_code`, ≤2,500 chars, base64 WAV). Without a key the voice stage is *blocked*. Supplied audio and explicitly silent packages are first-class and clearly labelled. | Spec §8: no fake successful responses. |
+| D22 | Captions are phrase-level (2–5 words), spread by character count *within* each FFprobe-measured segment (`captionMethod` recorded); no word timestamps are invented. | Spec §9. Optional forced alignment can replace this later. |
+| D23 | Quality Inspector passes still leave the production at `QUALITY_CHECK` (awaiting cloud upload and human review); failures go to `NEEDS_MANUAL_REVIEW`. | Technical validation isn't visual approval; nothing auto-publishes. |
+
+
 ## Phase 2B / 3A implementation (2026-11-30)
 
 The runtime now has **eight production bot implementations plus diagnostics**. Each

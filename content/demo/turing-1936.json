@@ -1,0 +1,104 @@
+{
+  "about": "Manually prepared, source-verified demonstration package (no LLM). Each narration segment lists the stored research source(s) whose text supports it.",
+  "claims": [
+    { "segment": "n1", "claim": "In 1936 Turing completed the draft of 'On Computable Numbers' (an imagined/hypothetical device).", "sources": ["https://turingarchive.kings.cam.ac.uk/about-alan-turing", "https://en.wikipedia.org/wiki/Alan_Turing"], "support": "King's College archive: 'in 1936 the draft of his paper On Computable Numbers was completed'; Wikipedia: 'formal and simple hypothetical devices that became known as Turing machines'." },
+    { "segment": "n2", "claim": "The paper was called 'On Computable Numbers'.", "sources": ["https://turingarchive.kings.cam.ac.uk/about-alan-turing", "https://en.wikipedia.org/wiki/Alan_Turing"], "support": "Both name the paper." },
+    { "segment": "n3", "claim": "It described a simple hypothetical device that manipulates symbols.", "sources": ["https://en.wikipedia.org/wiki/Alan_Turing", "Wikimedia On-this-day 30 November (topic record)"], "support": "Wikipedia: 'formal and simple hypothetical devices'; On-this-day: 'an abstract device that can simulate the logic of any computer algorithm by manipulating symbols'." },
+    { "segment": "n4", "claim": "The paper included a universal machine able to perform the tasks of any other computation machine.", "sources": ["https://en.wikipedia.org/wiki/Alan_Turing"], "support": "'a notion of a Universal Machine ... with the idea that such a machine could perform the tasks of any other computation machine'." },
+    { "segment": "n5", "claim": "Turing proved results on the limits of computation; some problems cannot be decided by such machines.", "sources": ["https://en.wikipedia.org/wiki/Alan_Turing"], "support": "'Turing proved results on the limits of computation' and 'some variants of the halting problem for Turing machines are undecidable'." },
+    { "segment": "n6", "claim": "Widely regarded as the father of theoretical computer science; the Turing machine is a model of a general-purpose computer.", "sources": ["https://en.wikipedia.org/wiki/Alan_Turing"], "support": "'widely regarded as the father of theoretical computer science'; 'the Turing machine, a model of a general-purpose computer'." },
+    { "segment": "n7", "claim": "Closing line (opinion, no factual claim).", "sources": [], "support": "n/a" }
+  ],
+  "narration": [
+    { "segmentId": "n1", "text": "In 1936, a young mathematician imagined a machine that did not exist yet. It would change how we think about computing." },
+    { "segmentId": "n2", "text": "His name was Alan Turing, and his paper was called On Computable Numbers." },
+    { "segmentId": "n3", "text": "In it, he described a simple imaginary machine that manipulates symbols, one step at a time." },
+    { "segmentId": "n4", "text": "Then came the twist. A universal machine, able to perform the tasks of any other computing machine." },
+    { "segmentId": "n5", "text": "He also proved that some problems can never be solved by any such machine." },
+    { "segmentId": "n6", "text": "Today, Turing is widely regarded as the father of theoretical computer science, and his machine is still a model of a general purpose computer." },
+    { "segmentId": "n7", "text": "Not bad for a machine made of pure imagination." }
+  ],
+  "spec": {
+    "schemaVersion": "2.0",
+    "id": "turing-1936",
+    "title": "The Machine That Didn't Exist",
+    "period": "1930s",
+    "cast": [
+      { "id": "alan", "character": "professor_1930s", "name": "Alan Turing (stylised)" },
+      { "id": "nova", "character": "nova", "name": "Narrator" }
+    ],
+    "captions": { "position": "top", "accent": "#f2b84b", "burnIn": true },
+    "scenes": [
+      {
+        "id": "S01", "segmentIds": ["n1"], "environment": "historical_street", "lighting": "warm",
+        "camera": { "preset": "track_horizontal", "target": "alan" },
+        "characters": [{ "castId": "alan", "x": 150, "facing": "right", "expression": "neutral",
+          "actions": [{ "action": "walk", "start": 0.0, "end": 0.55, "toX": 560 }, { "action": "look_up", "start": 0.58, "end": 0.78 }, { "action": "think", "start": 0.8, "end": 1.0 }],
+          "expressions": [{ "expression": "thinking", "at": 0.58 }] }],
+        "diagrams": [{ "type": "year_badge", "text": "1936", "start": 0.08, "end": 0.6 }],
+        "transition": "cut"
+      },
+      {
+        "id": "S02", "segmentIds": ["n2"], "environment": "vintage_office",
+        "camera": { "preset": "medium", "target": "alan" },
+        "characters": [{ "castId": "alan", "x": 400, "facing": "right", "expression": "determined",
+          "actions": [{ "action": "write", "start": 0.05, "end": 0.95, "target": "desk" }] }],
+        "props": [
+          { "id": "desk", "asset": "desk", "x": 720 },
+          { "id": "chair", "asset": "chair", "x": 1010, "flip": true, "essential": false },
+          { "id": "paper", "asset": "paper", "on": "desk", "x": 610 },
+          { "id": "lamp", "asset": "lamp", "on": "desk", "x": 880, "animate": { "animation": "glow", "start": 0.0, "end": 0.2 } },
+          { "id": "phone", "asset": "telephone", "on": "desk", "x": 760, "scale": 0.8, "essential": false }
+        ],
+        "diagrams": [{ "type": "label", "text": "On Computable Numbers", "x": 640, "y": 700, "start": 0.3, "end": 1.0, "pointTo": [610, 1200] }],
+        "transition": "fade"
+      },
+      {
+        "id": "S03", "segmentIds": ["n3"], "environment": "classroom",
+        "camera": { "preset": "object_focus", "target": "tape" },
+        "characters": [{ "castId": "alan", "x": 230, "facing": "right", "expression": "happy",
+          "actions": [{ "action": "explain", "start": 0.05, "end": 0.95 }] }],
+        "props": [{ "id": "tape", "asset": "tape_machine", "x": 600, "lift": 470, "scale": 0.95, "animate": { "animation": "scroll", "start": 0.15, "end": 1.0 } }],
+        "diagrams": [{ "type": "label", "text": "One symbol at a time", "x": 600, "y": 820, "start": 0.45, "end": 1.0 }],
+        "transition": "wipe"
+      },
+      {
+        "id": "S04", "segmentIds": ["n4"], "environment": "vintage_office",
+        "camera": { "preset": "push_in", "target": "alan" },
+        "characters": [{ "castId": "alan", "x": 470, "facing": "right", "expression": "thinking",
+          "actions": [{ "action": "think", "start": 0.0, "end": 0.4 }, { "action": "surprise", "start": 0.42, "end": 0.62 }, { "action": "point", "start": 0.64, "end": 1.0 }],
+          "expressions": [{ "expression": "surprised", "at": 0.42 }, { "expression": "excited", "at": 0.64 }] }],
+        "props": [{ "id": "desk", "asset": "desk", "x": 860 }, { "id": "books", "asset": "book", "on": "desk", "x": 820, "variant": "blue" }, { "id": "globe", "asset": "globe", "on": "desk", "x": 960, "scale": 0.8, "animate": { "animation": "spin", "start": 0.4, "end": 1.0 } }],
+        "diagrams": [{ "type": "label", "text": "A UNIVERSAL machine", "x": 700, "y": 640, "start": 0.48, "end": 1.0 }],
+        "transition": "fade"
+      },
+      {
+        "id": "S05", "segmentIds": ["n5"], "environment": "classroom",
+        "camera": { "preset": "medium", "target": "alan" },
+        "characters": [{ "castId": "alan", "x": 720, "facing": "left", "expression": "concerned",
+          "actions": [{ "action": "shake_head", "start": 0.08, "end": 0.4 }, { "action": "point", "start": 0.45, "end": 1.0 }],
+          "expressions": [{ "expression": "determined", "at": 0.45 }] }],
+        "diagrams": [{ "type": "label", "text": "Limits of computation", "x": 360, "y": 640, "start": 0.2, "end": 1.0 }],
+        "transition": "slide"
+      },
+      {
+        "id": "S06", "segmentIds": ["n6"], "environment": "classroom",
+        "camera": { "preset": "establishing" },
+        "characters": [
+          { "castId": "nova", "x": 290, "facing": "right", "scale": 0.92, "expression": "happy", "actions": [{ "action": "explain", "start": 0.05, "end": 0.95 }] },
+          { "castId": "alan", "x": 790, "facing": "left", "expression": "happy", "actions": [{ "action": "nod", "start": 0.25, "end": 0.5 }, { "action": "wave", "start": 0.7, "end": 0.95 }] }
+        ],
+        "diagrams": [{ "type": "timeline", "y": 640, "start": 0.05, "end": 1.0, "highlight": 2, "items": [{ "year": "1936", "label": "The paper" }, { "year": "1938", "label": "Princeton PhD" }, { "year": "Today", "label": "Still the model" }] }],
+        "transition": "fade"
+      },
+      {
+        "id": "S07", "segmentIds": ["n7"], "environment": "historical_street", "lighting": "dramatic",
+        "camera": { "preset": "pull_back", "target": "alan" },
+        "characters": [{ "castId": "alan", "x": 540, "facing": "right", "expression": "happy",
+          "actions": [{ "action": "wave", "start": 0.1, "end": 0.7 }, { "action": "celebrate", "start": 0.72, "end": 1.0 }] }],
+        "diagrams": [{ "type": "title", "text": "The Knowledge Tales", "sub": "Curious stories, carefully told", "y": 640, "start": 0.35, "end": 1.0 }],
+        "transition": "dip_to_black"
+      }
+    ]
+  }
+}
