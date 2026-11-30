@@ -1,0 +1,8 @@
+import { defineConfig } from 'vitest/config';
+
+export default defineConfig({
+  test: {
+    include: ['tests/unit/**/*.test.ts', 'packages/**/src/**/*.test.ts', 'engine/**/*.test.ts', 'bots/**/*.test.ts'],
+    environment: 'node',
+  },
+});

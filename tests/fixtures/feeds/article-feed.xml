@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- TEST FIXTURE (hand-written RSS 2.0) -->
+<rss version="2.0"><channel><title>Science</title>
+  <item><title>Ancient Roman shipwreck found with &lt;b&gt;intact&lt;/b&gt; cargo</title><link>https://www.sciencedaily.com/releases/2026/11/roman.htm</link><description>&lt;p&gt;Archaeologists discovered...&lt;/p&gt;</description><pubDate>Mon, 30 Nov 2026 10:00:00 GMT</pubDate></item>
+  <item><title>No link item</title></item>
+</channel></rss>

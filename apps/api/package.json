@@ -1,0 +1,15 @@
+{
+  "name": "@tkt/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/server.ts",
+  "dependencies": {
+    "@fastify/cookie": "^11.0.2",
+    "@tkt/database": "*",
+    "@tkt/queue-sdk": "*",
+    "@tkt/shared-types": "*",
+    "fastify": "^5.2.1",
+    "zod": "^3.24.1"
+  }
+}

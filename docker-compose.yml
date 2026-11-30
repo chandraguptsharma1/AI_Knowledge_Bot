@@ -1,0 +1,89 @@
+name: tkt
+
+# Local-first infrastructure for The Knowledge Tales.
+# Ports are deliberately non-default to avoid clashing with other local projects.
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-tkt}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-tkt_dev_password}
+      POSTGRES_DB: ${POSTGRES_DB:-tkt}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-15432}:5432"
+    volumes:
+      - tkt-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-tkt} -d ${POSTGRES_DB:-tkt}"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    # AOF persistence so queued jobs survive a Redis restart.
+    # noeviction is required by BullMQ.
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    ports:
+      - "127.0.0.1:${REDIS_PORT:-16379}:6379"
+    volumes:
+      - tkt-redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+
+  # -------------------------------------------------------------------------
+  # Application services: `docker compose --profile app up -d --build`
+  # Each bot runs as its own container so a crash never affects the others.
+  # -------------------------------------------------------------------------
+  api:
+    profiles: ["app"]
+    build: .
+    image: tkt-app:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-tkt}:${POSTGRES_PASSWORD:-tkt_dev_password}@postgres:5432/${POSTGRES_DB:-tkt}
+      REDIS_URL: redis://redis:6379
+      API_HOST: 0.0.0.0
+    command: ["npx", "tsx", "apps/api/src/server.ts"]
+    ports:
+      - "127.0.0.1:${API_PORT:-4410}:4410"
+    volumes:
+      - ./output:/app/output
+    depends_on:
+      postgres: { condition: service_healthy }
+      redis: { condition: service_healthy }
+
+  bot-diagnostics:
+    profiles: ["app"]
+    image: tkt-app:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      DATABASE_URL: postgres://${POSTGRES_USER:-tkt}:${POSTGRES_PASSWORD:-tkt_dev_password}@postgres:5432/${POSTGRES_DB:-tkt}
+      REDIS_URL: redis://redis:6379
+    command: ["npx", "tsx", "bots/src/run.ts", "diagnostics"]
+    stop_grace_period: 60s
+    depends_on:
+      api: { condition: service_started }
+
+  dashboard:
+    profiles: ["app"]
+    image: tkt-app:latest
+    restart: unless-stopped
+    working_dir: /app/apps/dashboard
+    command: ["npx", "next", "start", "-p", "3410", "-H", "0.0.0.0"]
+    ports:
+      - "127.0.0.1:3410:3410"
+    depends_on:
+      api: { condition: service_started }
+
+volumes:
+  tkt-pg:
+  tkt-redis:

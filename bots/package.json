@@ -1,0 +1,13 @@
+{
+  "name": "@tkt/bots",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "dependencies": {
+    "@tkt/database": "*",
+    "@tkt/queue-sdk": "*",
+    "@tkt/shared-types": "*",
+    "fast-xml-parser": "5.11.2"
+  }
+}

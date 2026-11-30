@@ -1,0 +1,123 @@
+# Architecture
+
+## Overview
+
+```text
+             ┌─────────────── Browser / phone (PWA) ────────────────┐
+             │  Next.js dashboard  — no secrets, same-origin /api/*  │
+             └───────────────┬───────────────────────────────────────┘
+                             │ HTTP (rewrite proxy)       SSE /api/events
+                     ┌───────▼────────┐
+                     │  Fastify API   │  auth · roles · CSRF guard · audit
+                     └───┬───────┬────┘  holds ALL credentials
+               SQL       │       │  BullMQ / pub-sub
+        ┌────────────────▼┐   ┌──▼─────────────────┐
+        │  PostgreSQL 16  │   │  Redis 7 (AOF)      │
+        │  source of truth│   │  queues, heartbeats │
+        │  + provenance   │   │  semaphores, control│
+        └────────▲────────┘   └──▲─────────────────┘
+                 │               │
+   ┌─────────────┴───────────────┴───────────────────────────┐
+   │ Bot processes (one OS process / container per bot)       │
+   │  trend-hunter · research · … · renderer · publisher      │
+   │  each: own queue, concurrency, retries, heartbeat, DLQ   │
+   └──────────────────────────────────────────────────────────┘
+```
+
+**Postgres is the source of truth.** Redis holds only transient things: queue messages, heartbeats, locks, pub/sub. Queue payloads carry references (a production ID plus small parameters); bots load heavy data from Postgres.
+
+## Production flow
+
+Each video is a row in `productions` with a `state` from the state machine (spec §10, [states.ts](../packages/shared-types/src/states.ts)). Every state change goes through `transitionProduction()`, which:
+
+1. locks the row (`SELECT … FOR UPDATE`),
+2. checks the move against `ALLOWED_TRANSITIONS`,
+3. rejects human-only states (`HUMAN_APPROVED`, `REJECTED`) unless the caller is an authenticated human route,
+4. remembers `previous_state` when entering `PAUSED`, `FAILED` or `NEEDS_MANUAL_REVIEW`, so the production can resume,
+5. writes `production_transitions` (the audit trail) in the same transaction.
+
+Stages are chained by bots. A bot returns `next: [{queue, envelope}]` and the framework enqueues those jobs only after the current stage's checkpoint is committed.
+
+## Worker framework (`@tkt/queue-sdk` → `BotWorker`)
+
+| Requirement (spec §9) | Implementation |
+|---|---|
+| Independent workers | One OS process per bot (`bots/src/run.ts <id>`); one container per bot in Docker |
+| Configurable concurrency | `workers.concurrency` setting plus a Redis override; changed live over the control channel |
+| Job dependencies | A stage enqueues its successors only after its checkpoint commits |
+| Persistent checkpoints | `stage_checkpoints(production_id, stage, input_hash, output)`; a completed checkpoint with the same input hash is skipped and its stored `next` jobs are replayed |
+| Idempotency / duplicate prevention | Deterministic BullMQ job id `productionId__stage__inputHash`; BullMQ ignores a second add with the same id |
+| Exponential retry backoff | BullMQ `attempts` + `backoff: exponential 2s` |
+| Dead-letter queues | Final failure → `<queue>--dlq` BullMQ queue + `dead_letters` table + production `FAILED` |
+| Priorities | BullMQ priority (1 = highest) |
+| Cancellation | Worker checks production state before running and through `ctx.checkCancelled()`; jobs for `CANCELLED`/`REJECTED` productions are skipped |
+| Pause / resume | Per production (`PAUSED` → job delayed 30 s and re-checked), per bot (`worker.pause()`), global (BullMQ `queue.pause()` on every pipeline queue) |
+| Heartbeats | Every 5 s: Redis key with TTL (liveness) + `worker_status` row (history, CPU/RAM) |
+| Timeouts | Per-bot `timeoutMs`; an `AbortSignal` is passed to the handler |
+| Resource limits | Cross-process lease semaphore per resource class (`cpu` / `api` / `io`), set in `workers.resource_budget` |
+| Backpressure | `enqueue()` throws `BackpressureError` when waiting + delayed ≥ `maxDepth` (API returns 429) |
+| API rate limits | Handler throws `RateLimitedError(retryAfterMs)`: the job is delayed without using up an attempt; optional BullMQ token-bucket `limiter` |
+| Crash recovery | BullMQ lock expiry + stalled-job detection hands the job to another or restarted worker; the supervisor restarts crashed bots with exponential backoff |
+| No redo of earlier stages | Checkpoints plus `resumeProduction()` retry only the dead-lettered stage |
+
+## Decision log
+
+| # | Decision | Why |
+|---|---|---|
+| D1 | npm workspaces, TypeScript run from source with `tsx` | pnpm isn't installed; no build step keeps dev fast. Next.js compiles its own code. |
+| D2 | Plain SQL migrations plus a ~70-line runner (checksums, advisory lock) | Clear provenance-heavy schema, no ORM lock-in. Applied migrations can't be edited (checksum check). |
+| D3 | The full §13 schema lands in migration 001 | Provenance columns exist from day one, so later phases don't need disruptive migrations. |
+| D4 | One `@tkt/bots` package, one process per bot | Processes stay isolated (the spec's "independent bots") without 20 duplicate dependency trees. |
+| D5 | BullMQ 5 on Redis 7 with AOF and `noeviction` | Mature: retries, priorities, stalled detection, rate limits. AOF keeps jobs through a Redis restart. |
+| D6 | Fastify API is the only holder of secrets; the dashboard proxies `/api/*` through Next rewrites | The cookie stays same-origin (`SameSite=Strict`) and no credentials reach browser JavaScript. |
+| D7 | Stateless HMAC session token in an HttpOnly cookie, scrypt password hashes, plus a required `X-TKT-Request` header on mutations | No session store needed. The custom header blocks cross-site form CSRF. |
+| D8 | Non-default host ports (Postgres 15432, Redis 16379, API 4410, dashboard 3410), bound to 127.0.0.1 | 5432/6379/3000 are used by other local projects; 55xxx falls inside Windows/Hyper-V reserved ranges. |
+| D9 | Next.js 15.5 (not 16.x) with React 19 | A mature line whose APIs could be checked; 16 is very new. |
+| D10 | Dashboard nav shows only implemented pages | Spec: no non-functional buttons or placeholder pages. |
+| D11 | Polling (3–8 s, paused when the tab is hidden) plus SSE for the live event feed | Simple and robust on mobile networks. SSE confirmed working through the Next proxy. |
+| D12 | No discrete GPU on the dev machine (Intel UHD only) | Rendering must work on CPU / iGPU. Superseded in detail by D13. |
+| D13 | **V1 lightweight rendering strategy** (owner directive, 2026-11-30): SVG/procedural cartoon characters, 2.5D parallax layers and simple low-poly Three.js scenes. Blender, a discrete GPU and generative media APIs are all optional. | Finishing the whole autonomous pipeline matters more than graphics. One complete, engaging video comes first; visual fidelity can improve later by swapping the renderer. |
+| D14 | Three render quality presets (`lite`, `standard`, `cinematic`) share one storyboard schema, asset registry, queue set and timeline engine | Moving to a better machine or a remote render worker is a config change, not a rebuild. |
+| D15 | A single render worker by default (`renderer` concurrency 1, `cpu` budget); all other bots stay independent and concurrent | Rendering is the CPU-heavy step on an iGPU machine. Upstream bots keep filling the queue while it renders. |
+| D16 | The default preset is chosen from a measured benchmark, not assumed | The spec forbids claiming render capability that hasn't been shown. |
+
+## Rendering strategy (V1: lightweight, replaceable)
+
+The dev machine has an Intel UHD iGPU and no discrete GPU, so V1 aims for complete autonomous production on modest hardware rather than high-end 3D.
+
+```text
+storyboard JSON (one schema for every preset)
+        │  validated by @tkt/scene-schema (zod, allowlists)
+        ▼
+timeline engine ── frame-accurate timing from measured narration (FFprobe)
+        │
+        ▼
+RenderBackend interface  ◄── chosen by the `render.preset` setting
+  ├─ lite      SVG/procedural characters + layered 2.5D parallax backgrounds
+  ├─ standard  SVG or light low-poly characters inside simple Three.js environments
+  └─ cinematic advanced 3D assets, lighting, effects (future hardware / remote worker)
+        │  frames (PNG) or a raw pipe
+        ▼
+FFmpeg encode ── h264_qsv / h264_nvenc when available, libx264 CPU fallback
+        ▼
+MP4 + preview (540×960) → Quality Inspector
+```
+
+**Visual vocabulary (all presets):** expressive faces (eyes, brows, mouth shapes), walk cycles, gestures, object interactions, deterministic camera moves (push-in, pan, orbit, shake), cut/fade/wipe transitions, simple lighting and contact shadows, lightweight materials.
+
+**Avoided in V1:** photorealism, ray tracing, heavy shaders, expensive particle effects, and mandatory generative image/video APIs (`ai.generative_media_enabled` stays `false`). Blender is optional: it's only used for converting or cleaning assets when installed, and glTF Transform handles GLB optimisation without it.
+
+**Resolutions:** preview 540×960, final 1080×1920 at 30 fps. A preset may lower the final resolution (for example 720×1280) if the benchmark shows 1080p is too slow. That fallback is recorded on each `render_outputs` row, never hidden.
+
+**Determinism:** every frame is a pure function of `(storyboard, timeline, frameIndex, seed)`. No wall-clock time or `Math.random()` in renderers. That allows chunked or parallel renders later and reproducible re-renders after an approval.
+
+**Replaceability:** the renderer is a bot (`renderer`, queue `final-rendering`) whose handler calls a `RenderBackend` with `render(job): {videoPath, width, height, fps, durationMs, sha256}`. A remote render worker on better hardware is just another process consuming the same queue.
+
+The preset definitions live in the `render.presets` setting (migration 003) and can be edited in the dashboard.
+
+## Planned next (see DEVELOPMENT_PROGRESS.md)
+
+- **Phase 2:** Trend Hunter (Google Trends RSS, news RSS), Topic Intelligence scoring and dedup, Research, Fact checker.
+- **Phase 3:** `@tkt/ai-gateway` (provider adapters, budgets, caching, prompt versions), writer, hooks, critic, storyboard → `@tkt/scene-schema`.
+- **Phase 4 (lightweight):** render benchmark on this machine → `engine/` with the `lite` backend first (SVG characters, parallax, cameras), then `standard` (low-poly Three.js environments); FFmpeg encode with HW detection; a 5–10 s prototype before any large asset collection.
+- **Priority order (owner directive):** prove one complete, engaging English video end to end, then several videos moving through independent queues at once, before investing in graphics fidelity.

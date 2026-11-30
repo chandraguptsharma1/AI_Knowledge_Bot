@@ -1,0 +1,14 @@
+{
+  "name": "@tkt/queue-sdk",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "dependencies": {
+    "@tkt/database": "*",
+    "@tkt/shared-types": "*",
+    "bullmq": "^5.34.0",
+    "ioredis": "^5.4.2"
+  }
+}

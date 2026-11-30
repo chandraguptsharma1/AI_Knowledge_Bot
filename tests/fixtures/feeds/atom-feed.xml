@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- TEST FIXTURE (hand-written Atom) -->
+<feed xmlns="http://www.w3.org/2005/Atom"><title>Atom</title>
+  <entry><title>Comet discovered near Jupiter</title><link rel="alternate" href="https://example.org/comet"/><updated>2026-11-30T00:00:00Z</updated><summary>A new comet.</summary></entry>
+</feed>

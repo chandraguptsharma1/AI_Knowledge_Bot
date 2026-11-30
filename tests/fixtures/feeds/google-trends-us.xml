@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<!-- TEST FIXTURE (hand-written, same structure as https://trends.google.com/trending/rss?geo=US) -->
+<rss xmlns:atom="http://www.w3.org/2005/Atom" xmlns:ht="https://trends.google.com/trending/rss" version="2.0">
+  <channel>
+    <title>Daily Search Trends</title>
+    <item>
+      <title>james webb telescope</title>
+      <ht:approx_traffic>200K+</ht:approx_traffic>
+      <pubDate>Sun, 29 Nov 2026 22:10:00 -0800</pubDate>
+      <ht:news_item>
+        <ht:news_item_title>Webb spots a strange galaxy &amp;amp; more</ht:news_item_title>
+        <ht:news_item_url>https://www.nasa.gov/webb/strange-galaxy</ht:news_item_url>
+        <ht:news_item_source>NASA</ht:news_item_source>
+      </ht:news_item>
+      <ht:news_item>
+        <ht:news_item_title>Astronomers puzzled</ht:news_item_title>
+        <ht:news_item_url>https://www.bbc.com/news/science-1</ht:news_item_url>
+        <ht:news_item_source>BBC</ht:news_item_source>
+      </ht:news_item>
+    </item>
+    <item>
+      <title>lakers vs warriors</title>
+      <ht:approx_traffic>1000+</ht:approx_traffic>
+      <ht:news_item>
+        <ht:news_item_title>Game recap</ht:news_item_title>
+        <ht:news_item_url>javascript:alert(1)</ht:news_item_url>
+      </ht:news_item>
+    </item>
+  </channel>
+</rss>
