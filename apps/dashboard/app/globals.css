@@ -183,4 +183,9 @@ table.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
 .comp-row .bar > span { display: block; height: 100%; background: var(--teal); border-radius: 99px; }
 .links { display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; }
 .links a { color: var(--teal); overflow-wrap: anywhere; }
+.intelligence-json { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; max-height: 600px; overflow-y: auto; }
+.intelligence-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.intelligence-editor { min-height: 260px; width: 100%; resize: vertical; }
+.card details, .card blockquote { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 800px) { .tabbar { overflow-x: auto; justify-content: flex-start; } .tabbar .tab { min-width: 65px; flex-shrink: 0; } }
 @media (max-width: 480px) { .topic-actions { width: 100%; } .topic-actions .btn { flex: 1; } }

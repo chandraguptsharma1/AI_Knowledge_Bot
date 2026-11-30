@@ -1,5 +1,30 @@
 # The Knowledge Tales
 
+### Phase 2B / 3A
+
+Discovery now feeds Research, Fact Verification, Story Writer, Hook Specialist,
+Script Critic and Storyboard Director: **eight production bots plus diagnostics**.
+Start independent processes with `npm run bots:all` or `npm run bot -- research`.
+The Compose app profile defines separate worker containers too.
+
+New dashboard pages: **AI Config** (`/ai`) and **Research Center** (`/research`), with
+Script Studio and Storyboard Preview on each production. Owner configuration uses
+server environment secrets and explicit model IDs, pricing and spending/fallback
+permissions. See [API setup](docs/API_SETUP.md). Missing providers preserve pending
+jobs and working discovery. Auto-promotion remains off pending live quality review.
+Three real topics have collected sources; their AI outputs remain blocked by missing keys.
+
+Run migrations, `npm run typecheck`, `npm test`, and `npm run test:integration`.
+Integration tests create/reset a dedicated PostgreSQL database ending in `_test` and
+isolated Redis queues; never put production data in that disposable database. The
+database user needs CREATE DATABASE permission initially, or pre-create and set
+`TKT_TEST_DATABASE_URL`. Test-suite setup serializes runs with an advisory lock.
+
+Live source check: `npx tsx scripts/validate-live-intelligence.ts`.
+FFmpeg check: `powershell -File scripts/verify-ffmpeg.ps1`.
+**Video production is not ready:** Sarvam voiceover, animation and rendering remain
+unimplemented. Storyboards are declarative plans with engine capabilities marked planned.
+
 An autonomous, local-first studio that will find topics, research and verify them, write stories, narrate them, animate them (lightweight SVG/2.5D and low-poly 3D), render videos, and publish to YouTube. Publishing always needs human approval.
 
 > **Current status: Phase 1 complete; Phase 2 discovery working.** Infrastructure, API and mobile dashboard are tested. 2 of the 20 production bots (Trend Hunter, Topic Intelligence) run against live public feeds; research, writing, rendering and publishing are not built yet. V1 follows a lightweight rendering strategy (SVG/2.5D/low-poly; no GPU or Blender required). See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). See [docs/DEVELOPMENT_PROGRESS.md](docs/DEVELOPMENT_PROGRESS.md) for what is and isn't done.

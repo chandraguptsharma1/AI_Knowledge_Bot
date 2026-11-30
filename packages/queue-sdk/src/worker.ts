@@ -279,7 +279,13 @@ export class BotWorker {
     if (productionId && env.inputHash && !this.opts.standalone) {
       const cp = await findCompletedCheckpoint(productionId, env.stage, env.inputHash);
       if (cp) {
-        const saved = (cp.output ?? {}) as { output?: unknown; next?: NextJob[] };
+        const saved = (cp.output ?? {}) as { output?: unknown; next?: NextJob[]; doneState?: ProductionState | null; stateBeforeDone?: ProductionState };
+        // Recover a crash between checkpoint commit and state transition. Never
+        // rewind a production which has already advanced to a later stage.
+        const done = saved.doneState === undefined ? this.opts.definition.doneState : saved.doneState;
+        if (done && production && (saved.stateBeforeDone ? production.state === saved.stateBeforeDone : production.state === this.opts.definition.workingState || production.state === 'RESEARCHING' && done === 'VERIFIED')) {
+          await transitionProduction(productionId, done, {actor:`bot:${this.botId}`,stage:env.stage,reason:'recover completed checkpoint transition'});
+        }
         await this.enqueueNext(saved.next ?? []);
         await this.recordSkipped(job, 'skipped', 'checkpoint hit');
         return saved.output;
@@ -342,7 +348,7 @@ export class BotWorker {
       const result = (await this.withTimeout(this.opts.handler(ctx), def.timeoutMs, abort)) ?? {};
 
       if (productionId && !this.opts.standalone) {
-        await completeCheckpoint(productionId, env.stage, { output: result.output ?? null, next: result.next ?? [] });
+        await completeCheckpoint(productionId, env.stage, { output: result.output ?? null, next: result.next ?? [], doneState: result.doneState === undefined ? def.doneState ?? null : result.doneState, stateBeforeDone: def.workingState ?? production?.state });
         const done = result.doneState === undefined ? def.doneState : result.doneState;
         if (done) {
           await transitionProduction(productionId, done, { actor: `bot:${this.botId}`, stage: env.stage, reason: `job ${jobId} completed` });

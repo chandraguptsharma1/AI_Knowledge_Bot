@@ -8,6 +8,8 @@ import { api } from '@/lib/api';
 const NAV = [
   { href: '/', label: 'Dashboard', icon: '◎' },
   { href: '/trends', label: 'Trends', icon: '✦' },
+  { href: '/research', label: 'Research', icon: 'R' },
+  { href: '/ai', label: 'AI Config', icon: 'AI' },
   { href: '/pipeline', label: 'Pipeline', icon: '▤' },
   { href: '/bots', label: 'Bots', icon: '⚙' },
   { href: '/activity', label: 'Activity', icon: '≋' },

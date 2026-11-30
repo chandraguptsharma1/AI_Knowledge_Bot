@@ -3,6 +3,7 @@ import type { BotWorkerOptions } from '@tkt/queue-sdk';
 import { diagnosticsHandler } from './diagnostics/handler.js';
 import { trendHunterHandler, trendHunterOnStart } from './trend-hunter/handler.js';
 import { topicIntelligenceHandler } from './topic-intelligence/handler.js';
+import { researchHandler, factCheckerHandler, storyWriterHandler, hookHandler, criticHandler, storyboardHandler } from './intelligence/handlers.js';
 
 export interface BotRegistration extends BotWorkerOptions {
   /** Runs once in the bot process before the worker starts (e.g. schedule sync). */
@@ -19,6 +20,12 @@ const fromSpec = (id: BotId): BotWorkerOptions['definition'] => {
  * dashboard shows the rest as "not implemented" rather than faking activity.
  */
 export const REGISTRY: Record<string, BotRegistration> = {
+  research: {definition:fromSpec('research'),handler:researchHandler},
+  'fact-checker': {definition:fromSpec('fact-checker'),handler:factCheckerHandler},
+  'story-writer': {definition:fromSpec('story-writer'),handler:storyWriterHandler},
+  'hook-specialist': {definition:fromSpec('hook-specialist'),handler:hookHandler},
+  'script-critic': {definition:fromSpec('script-critic'),handler:criticHandler},
+  storyboard: {definition:fromSpec('storyboard'),handler:storyboardHandler},
   diagnostics: {
     definition: {
       id: 'diagnostics' as BotId,

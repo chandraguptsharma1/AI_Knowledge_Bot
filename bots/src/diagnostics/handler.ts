@@ -1,5 +1,5 @@
 import { setTimeout as sleep } from 'node:timers/promises';
-import { NonRetryableError, sharedRedis, type BotHandler, type NextJob } from '@tkt/queue-sdk';
+import { NonRetryableError, sharedRedis, KEY_PREFIX, type BotHandler, type NextJob } from '@tkt/queue-sdk';
 
 /**
  * Diagnostics bot — exercises the worker infrastructure (concurrency, crash
@@ -25,7 +25,7 @@ export const diagnosticsHandler: BotHandler<DiagnosticsPayload> = async (ctx) =>
   await ctx.progress(10, `attempt ${attempt}`);
 
   if (p.crashOnce) {
-    const marker = `tkt:diag:crashed:${ctx.job.id}`;
+    const marker = `${KEY_PREFIX}:diag:crashed:${ctx.job.id}`;
     const first = await sharedRedis().set(marker, ctx.workerId, 'EX', 3600, 'NX');
     if (first === 'OK') {
       console.log(`[diagnostics] simulating crash on job ${ctx.job.id} (pid ${process.pid})`);

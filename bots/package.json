@@ -5,9 +5,13 @@
   "type": "module",
   "main": "src/index.ts",
   "dependencies": {
+    "@tkt/ai-gateway": "^0.1.0",
     "@tkt/database": "*",
     "@tkt/queue-sdk": "*",
     "@tkt/shared-types": "*",
-    "fast-xml-parser": "5.11.2"
+    "cheerio": "^1.1.2",
+    "fast-xml-parser": "5.11.2",
+    "ipaddr.js": "^2.3.0",
+    "tldts": "^7.0.19"
   }
 }

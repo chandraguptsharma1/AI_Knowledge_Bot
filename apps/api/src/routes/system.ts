@@ -16,6 +16,8 @@ import {
   syncTrendSchedule,
 } from '@tkt/queue-sdk';
 import { requireRole } from '../auth.js';
+import { configSchema } from '@tkt/ai-gateway';
+import { researchConfigSchema } from '../../../../bots/src/research/sources.js';
 
 /** Bots with real handlers (BOTS[id].implemented is kept in sync with bots/src/registry.ts by a unit test). */
 async function implementedBotIds(): Promise<string[]> {
@@ -201,6 +203,11 @@ export async function systemRoutes(app: FastifyInstance) {
     if (!/^[a-z0-9_.]+$/.test(key)) return reply.code(400).send({ error: 'invalid key' });
     const { value } = z.object({ value: z.unknown() }).parse(req.body);
     if (value === undefined) return reply.code(400).send({ error: 'value required' });
+    if(key==='ai.config') configSchema.parse(value);
+    if(key==='research.config') researchConfigSchema.parse(value);
+    if(key==='story.config') z.object({wordsPerMinute:z.number().min(80).max(220),maxRevisions:z.number().int().min(0).max(2)}).strict().parse(value);
+    if(key==='topics.promotion_limits') z.object({daily:z.number().int().min(1).max(100),minScore:z.number().min(0).max(100),researchQueue:z.number().int().min(1).max(100),categories:z.array(z.string()).max(30)}).strict().parse(value);
+    if(key==='topics.auto_promote' && value===true && !await getSetting('topics.live_quality_validated',false))return reply.code(409).send({error:'Live research and script quality must be validated first'});
     await setSetting(key, value, `user:${req.user!.id}`);
     // Keep the Trend Hunter's repeatable schedule in line with its settings.
     if (key === 'trends.interval_minutes' || key === 'trends.scheduler_enabled') {

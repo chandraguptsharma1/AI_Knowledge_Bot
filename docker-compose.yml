@@ -60,7 +60,7 @@ services:
       postgres: { condition: service_healthy }
       redis: { condition: service_healthy }
 
-  bot-diagnostics:
+  bot-diagnostics: &bot-default
     profiles: ["app"]
     image: tkt-app:latest
     restart: unless-stopped
@@ -72,6 +72,31 @@ services:
     stop_grace_period: 60s
     depends_on:
       api: { condition: service_started }
+
+  bot-trend-hunter:
+    <<: *bot-default
+    command: ["npx", "tsx", "bots/src/run.ts", "trend-hunter"]
+  bot-topic-intelligence:
+    <<: *bot-default
+    command: ["npx", "tsx", "bots/src/run.ts", "topic-intelligence"]
+  bot-research:
+    <<: *bot-default
+    command: ["npx", "tsx", "bots/src/run.ts", "research"]
+  bot-fact-checker:
+    <<: *bot-default
+    command: ["npx", "tsx", "bots/src/run.ts", "fact-checker"]
+  bot-story-writer:
+    <<: *bot-default
+    command: ["npx", "tsx", "bots/src/run.ts", "story-writer"]
+  bot-hook-specialist:
+    <<: *bot-default
+    command: ["npx", "tsx", "bots/src/run.ts", "hook-specialist"]
+  bot-script-critic:
+    <<: *bot-default
+    command: ["npx", "tsx", "bots/src/run.ts", "script-critic"]
+  bot-storyboard:
+    <<: *bot-default
+    command: ["npx", "tsx", "bots/src/run.ts", "storyboard"]
 
   dashboard:
     profiles: ["app"]

@@ -2,7 +2,7 @@ import { spawn, type ChildProcess } from 'node:child_process';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { query, repoRoot } from '@tkt/database';
-import { getQueue, liveHeartbeats, sharedRedis } from '@tkt/queue-sdk';
+import { getQueue, liveHeartbeats, sharedRedis, KEY_PREFIX } from '@tkt/queue-sdk';
 import { DIAGNOSTICS_QUEUE, dlqName } from '@tkt/shared-types';
 
 const root = repoRoot();
@@ -82,14 +82,14 @@ export async function resetDiagnostics(): Promise<void> {
     await q.obliterate({ force: true });
   }
   const r = sharedRedis();
-  const markers = await r.keys('tkt:diag:*');
+  const markers = await r.keys(`${KEY_PREFIX}:diag:*`);
   if (markers.length) await r.del(...markers);
-  await r.del('tkt:concurrency:diagnostics', 'tkt:sem:io');
+  await r.del(`${KEY_PREFIX}:concurrency:diagnostics`, `${KEY_PREFIX}:sem:io`);
   // Force-killed workers leave heartbeats until TTL expiry; clear them.
-  const hbs = await r.keys('tkt:hb:diagnostics@*');
+  const hbs = await r.keys(`${KEY_PREFIX}:hb:diagnostics@*`);
   if (hbs.length) await r.del(...hbs);
-  const idx = (await r.smembers('tkt:hb:index')).filter((m) => m.startsWith('diagnostics@'));
-  if (idx.length) await r.srem('tkt:hb:index', ...idx);
+  const idx = (await r.smembers(`${KEY_PREFIX}:hb:index`)).filter((m) => m.startsWith('diagnostics@'));
+  if (idx.length) await r.srem(`${KEY_PREFIX}:hb:index`, ...idx);
   await query(`DELETE FROM worker_status WHERE bot_id = 'diagnostics'`);
   await query(`DELETE FROM dead_letters WHERE queue = $1`, [DIAGNOSTICS_QUEUE]);
   await query(`DELETE FROM job_runs WHERE queue = $1`, [DIAGNOSTICS_QUEUE]);

@@ -1,7 +1,8 @@
 import { Redis, type RedisOptions } from 'ioredis';
 import { loadEnv } from '@tkt/database';
 
-export const KEY_PREFIX = 'tkt';
+loadEnv();
+export const KEY_PREFIX = process.env.TKT_QUEUE_PREFIX ?? 'tkt';
 
 /**
  * Create a new Redis connection. BullMQ requires maxRetriesPerRequest=null for

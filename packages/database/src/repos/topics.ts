@@ -16,6 +16,7 @@ export interface TrendRow {
 }
 
 export interface TopicRow {
+  ai_assessment?: unknown;
   id: string;
   title: string;
   normalized_key: string;

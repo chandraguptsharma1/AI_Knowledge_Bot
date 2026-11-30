@@ -1,5 +1,75 @@
 # Architecture
 
+## Phase 2B / 3A implementation (2026-11-30)
+
+The runtime now has **eight production bot implementations plus diagnostics**. Each
+has an independent process/queue: discovery, deterministic topic scoring (optional
+qualified-topic AI assessment), research, fact verification, writing, hooks, critique,
+and storyboard. `npm run bots:all` starts them under the existing supervisor; the
+Compose app profile also defines separate containers. Codex and other coding agents
+are not runtime dependencies.
+
+`@tkt/ai-gateway` is a server-side library used by the API and production workers.
+Both require deployment-owned environment secrets; the browser never receives them.
+This supersedes the earlier statement that only the API process holds secrets.
+Provider adapters implement Gemini GenerateContent, Anthropic Messages and chat
+completions for OpenAI, DeepSeek, OpenRouter and optional local endpoints. There
+are no default model IDs, inferred prices or assumed model capabilities. Registry
+entries and per-bot assignments are validated, non-secret PostgreSQL settings.
+
+Every uncached attempt first commits a conservative maximum-charge reservation
+under a PostgreSQL advisory transaction lock. Daily, monthly and production limits
+include outstanding, crashed and failed attempts. Retries reserve again. Actual
+provider charges, configured-rate estimates and unknown costs are distinct ledger
+states; reservations are not billed costs. Reservations are intentionally retained
+until the budget period ends (no automatic reconciliation). Unexpected reported
+charges above the configured ceiling pause AI production. Fallback must be explicitly
+assigned, allowed and no more expensive in either token rate or maximum charge.
+Shared provider health persists failure counts, circuit opening and rate-limit
+cooldowns. Requests have abortable timeouts, bounded retries and exponential delays.
+Prompt/schema/model/input hashes key a persistent validated JSON response cache.
+
+Research downloads occur before LLM analysis. HTTPS retrieval checks all DNS answers,
+pins one public IP, validates each redirect, restricts ports and optional domains,
+and limits download size and time. HTML is parsed without executing scripts; source
+text remains untrusted user-message data. The gateway exposes no tools, shell or
+browser actions. URL/content caches and per-production source hashes deduplicate
+evidence. Brave, Tavily and Wikipedia discovery adapters are optional; institutional
+and existing feed URLs work directly. HTML/text documents are supported; PDF/OCR and
+JavaScript-only sites are not implemented.
+
+Dossier claims must cite existing source IDs and exact collected excerpts. Factual
+context fields reference claim IDs. Verification evaluates source text independently
+of the research model. Automatic VERIFIED status additionally requires literal claim
+support in an authoritative source; critical claims need distinct registrable domains
+and distinct content hashes. This is a conservative provenance check, not proof of
+editorial independence between publishers. Critical disputed, partial, unsupported or
+uncertain claims stop in NEEDS_MANUAL_REVIEW. Only VERIFIED claims enter narration.
+Scripts retain internal claim references and separate narration from scene directions.
+Numeric and quotation checks run deterministically; the critic checks semantic factual
+consistency. A high quality score alone never approves a script.
+
+Stage artifacts persist alongside existing checkpoints, enabling crash replay without
+regenerating successful work. Critique allows at most two revision rounds; remaining
+critical issues require manual review. Manual editing uses optimistic version checks,
+creates a version, invalidates approval/storyboards and queues fresh review. Actual
+writer/critic request provenance determines independent-review flags; routing through
+OpenRouter/local cannot establish independent upstream providers.
+
+Storyboards are validated declarative JSON. Capability keys distinguish asset, action,
+environment and camera use; **all visual runtime capabilities are currently planned**.
+`valid: true` means schema-valid, while `renderReady: false` explicitly means the engine
+cannot render it yet. The pipeline ends at STORYBOARDING. Voice, animation and rendering
+are not implemented. Earlier rendering diagrams below describe the planned foundation.
+
+Automatic promotion defaults off and is also gated by `topics.live_quality_validated`.
+Configured daily counts, score, research depth, categories, active-production limits
+and spending preflight run under an automatic-promotion mutex. Final request spending
+is enforced separately by the gateway. Do not mark live quality validated based on mocks.
+
+Integration tests use a disposable `_test` database and `tkt-test` Redis namespace,
+reset under a test-suite lock. Production queues/data are separate from mock providers.
+
 ## Overview
 
 ```text

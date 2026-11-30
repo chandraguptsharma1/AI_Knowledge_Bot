@@ -25,6 +25,7 @@ import {
   ResourceSemaphore,
   sendControl,
   sharedRedis,
+  KEY_PREFIX,
 } from '@tkt/queue-sdk';
 import { DIAGNOSTICS_QUEUE, dlqName } from '@tkt/shared-types';
 import { killAll, resetDiagnostics, spawnBot, spawnSupervisor, waitFor, waitForWorkers } from './helpers.js';
@@ -84,12 +85,15 @@ describe('worker infrastructure', () => {
   });
 
   it('prevents duplicate jobs with identical inputs', async () => {
+    spawnBot();
+    await waitForWorkers(1);
     const a = await enqueue(DIAGNOSTICS_QUEUE, env({ label: 'dup', sleepMs: 10 }));
     const b = await enqueue(DIAGNOSTICS_QUEUE, env({ label: 'dup', sleepMs: 10 }));
     expect(a.jobId).toBe(b.jobId);
     expect(b.duplicate).toBe(true);
-    const counts = await getQueue(DIAGNOSTICS_QUEUE).getJobCounts('waiting');
-    expect(counts.waiting).toBe(1);
+    await waitCompleted(a.jobId);
+    const runs = await query<{n:number}>("SELECT count(*)::int n FROM job_runs WHERE queue=$1 AND job_id=$2 AND status='completed'", [DIAGNOSTICS_QUEUE,a.jobId]);
+    expect(runs[0]?.n).toBe(1);
   });
 
   it('recovers when a worker process crashes mid-job (supervisor restart + stalled job reclaim)', async () => {
@@ -133,7 +137,7 @@ describe('worker infrastructure', () => {
     spawnBot();
     await waitForWorkers(1);
     const prod = await createProduction({ title: 'TEST: checkpoint resume' }, 'test');
-    const fixKey = `tkt:diag:fix:${prod.id}`;
+    const fixKey = `${KEY_PREFIX}:diag:fix:${prod.id}`;
 
     // Stage A succeeds and enqueues stage B; stage B fails until fixKey exists.
     await enqueue(
@@ -207,7 +211,7 @@ describe('state machine enforcement (database)', () => {
 describe('resource budgets', () => {
   it('limits concurrent holders across callers and reclaims expired leases', async () => {
     const sem = new ResourceSemaphore(sharedRedis(), 'test-cpu', 300);
-    await sharedRedis().del('tkt:sem:test-cpu');
+    await sharedRedis().del(`${KEY_PREFIX}:sem:test-cpu`);
     expect(await sem.tryAcquire('a', 2)).toBe(true);
     expect(await sem.tryAcquire('b', 2)).toBe(true);
     expect(await sem.tryAcquire('c', 2)).toBe(false);

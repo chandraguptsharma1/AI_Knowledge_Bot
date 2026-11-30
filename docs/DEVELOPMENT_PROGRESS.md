@@ -1,5 +1,47 @@
 # Development Progress & Task List
 
+## Phase 2B / 3A update — 2026-11-30
+
+Implemented: central gateway with six provider adapters; validated provider/model
+registry, explicit assignments/fallbacks, circuits, rate limits, timeouts, retries,
+JSON validation, prompt/version cache, spending reservations, usage/cost basis and
+audit. Added research collection/cache, evidence-linked dossiers, verification gates,
+versioned narration, hooks, bounded critique, declarative storyboards, dashboard AI
+management and production research/script/storyboard views.
+
+**Eight production worker implementations plus diagnostics** now exist. All six new
+workers ran as actual independent Node processes: three concurrent fixture productions,
+two-revision limit, checkpoint replay, killed/restarted research and manual editing.
+Local checkpoint `2f4d9ac` preserves the infrastructure/discovery baseline. Nothing pushed.
+
+Actual source collection for three existing real topics:
+
+- Alan Turing: two retrieved pages, including King's College Cambridge's Turing archive.
+- Flying Scotsman: one National Heritage Memorial Fund page; National Archives URL 410.
+- Sylacauga meteorite: one NASA Science page; Alabama museum URLs 405, interactive
+  specimen page insufficient static text.
+
+Source text/metadata/hashes persist in PostgreSQL; `output/live-intelligence/results.json`
+records source IDs and outcomes. These are collection examples, not verified dossiers.
+No AI credentials are configured; no live provider generation passed and no real scripts,
+hooks, reviews or storyboards were generated. Three jobs remain pending/retryable.
+No live AI charge is recorded. Fixtures do not count as live production success.
+
+FFmpeg/FFprobe 9.1 installed through WinGet Gyan; actual versions and one-second
+libx264 encode/probe passed (160×90 H.264, 1.000 s). Blender/GPU remain optional.
+
+Remaining gates: configure a provider with verified pricing/capabilities, review live
+outputs for three topics, collect independent primary evidence for critical claims,
+and retain auto-promotion off until quality approval. Different domains/content hashes
+are independence heuristics, not proof of separate reporting. Literal evidence gates
+send paraphrased or uncertain claims to manual review. PDF/OCR, inaccessible sources,
+paid-search accounting and invoice/price reconciliation remain limitations.
+
+Sarvam integration has approved narration-segment contracts and estimated pacing to
+build on. Voice/audio timing, timeline, animation and rendering are not implemented or
+tested. All visual engine capabilities remain planned; schema-valid boards are explicitly
+not render-ready. The historical roadmap below records earlier milestones.
+
 Legend: ✅ done and verified · 🟡 partial · ⬜ not started. "Verified" means it ran against real infrastructure, not just compiled.
 
 _Last updated: 2026-11-30 (V1 lightweight strategy and Phase 2 discovery)_

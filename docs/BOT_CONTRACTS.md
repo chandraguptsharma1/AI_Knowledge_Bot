@@ -1,5 +1,41 @@
 # Bot Contracts
 
+## Phase 2B / 3A implemented contracts
+
+All production payloads carry references; large documents remain in PostgreSQL.
+Handlers and Zod contracts live in `bots/src/intelligence/`; sources live in
+`bots/src/research/sources.ts`. Missing credentials, budget exhaustion or AI pause
+delay the AI job without exhausting attempts. Non-AI discovery remains operational.
+
+- **research / research**: SCORED → RESEARCHING. Collect actual sources first,
+  then create a validated dossier in `research_documents`; enqueue fact-checker.
+  Requires a discovered topic and an accessible non-encyclopedia source.
+- **fact-checker / fact-verification**: compare dossier against collected evidence;
+  persist `verified_claims`, `claim_evidence` and the report artifact. Public statuses
+  are VERIFIED, PARTIALLY_VERIFIED, DISPUTED, UNSUPPORTED and REQUIRES_MANUAL_REVIEW
+  (`verification_status`); legacy `status` remains compatible. Critical unresolved
+  facts stop at NEEDS_MANUAL_REVIEW. Successful evidence gating enters VERIFIED.
+- **story-writer / script-generation**: VERIFIED (or revision from SCRIPT_REVIEW)
+  → SCRIPTING. Only verified claims; ordered segments contain `id`, spoken `text`,
+  and internal `claimIds`. Preserve `script_versions` and narration estimates.
+- **hook-specialist / hook-generation**: up to three grounded candidates. Select
+  deterministically by clarity, curiosity, engagement and visual potential, with a
+  length penalty and stable tie-break. The final narration replaces the first segment
+  with the selected hook; the critic reviews that exact narration.
+- **script-critic / script-review**: SCRIPTING → SCRIPT_REVIEW. Structured dimensions,
+  critical issues, factual consistency, duration and actual reviewer provenance.
+  No critical issues plus factual-reference validation → SCRIPT_APPROVED; otherwise
+  at most two rewrites, then NEEDS_MANUAL_REVIEW. No score-only approval.
+- **storyboard / storyboarding**: SCRIPT_APPROVED → STORYBOARDING. Every narration
+  segment appears once in order, with matching approximate total timing. Persist
+  versioned boards/scenes. Asset/action/environment/camera allowlists reject executable
+  or unknown capabilities. All requested visuals remain planned, not render-ready.
+
+Prompt versions are `topic-v1`, `research-v1`, `verification-v1`, `writer-v1`,
+`hooks-v1`, `critic-v1`, `storyboard-v1`. Changing a prompt changes its cache key.
+The API at `/api/intelligence/:id` exposes evidence, all versions and capabilities.
+Script editing/retry require editor permission; AI settings/connection tests require owner.
+
 Every bot is a `BotWorker` bound to one queue. All jobs share one envelope:
 
 ```ts
