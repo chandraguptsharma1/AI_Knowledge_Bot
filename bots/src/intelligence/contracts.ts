@@ -207,6 +207,76 @@ export function validateEvidence(
   if (!s || !normalized(s.content).includes(normalized(e.excerpt)))
     throw new Error("EVIDENCE_NOT_IN_COLLECTED_SOURCE");
 }
+const words = (s: string) => s.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+/**
+ * Models often paraphrase or splice excerpts instead of copying them verbatim.
+ * Snap each non-verbatim excerpt to the best-matching real passage of its
+ * source (>=60% token overlap); drop evidence that cannot be matched, then
+ * drop claims left without evidence. The strict validator still runs after.
+ */
+export function makeSnapper(sources: Source[]) {
+  const bySource = new Map(
+    sources.map((s) => {
+      const text = normalized(s.content);
+      const spans: { start: number; end: number; tokens: Set<string> }[] = [];
+      const re = /[^.!?]+[.!?]+["'”’)]*\s*|[^.!?]+$/g;
+      let m: RegExpExecArray | null;
+      while ((m = re.exec(text))) {
+        const t = m[0].trim();
+        if (t.length > 8)
+          spans.push({ start: m.index, end: m.index + m[0].trimEnd().length, tokens: new Set(words(t)) });
+      }
+      return [s.id, { text, spans }] as const;
+    }),
+  );
+  const snap = (sourceId: string, excerpt: string): string | undefined => {
+    const src = bySource.get(sourceId);
+    if (!src) return undefined;
+    if (src.text.includes(normalized(excerpt))) return normalized(excerpt);
+    const want = new Set(words(excerpt));
+    if (want.size < 4) return undefined;
+    let best: { score: number; text: string } | undefined;
+    for (let i = 0; i < src.spans.length; i++) {
+      for (let w = 1; w <= 2 && i + w <= src.spans.length; w++) {
+        const a = src.spans[i]!, b = src.spans[i + w - 1]!;
+        const tokens = w === 1 ? a.tokens : new Set([...a.tokens, ...b.tokens]);
+        let hit = 0;
+        for (const t of want) if (tokens.has(t)) hit++;
+        const score = hit / want.size;
+        const text = src.text.slice(a.start, b.end);
+        if (text.length >= 20 && text.length <= 2500 && (!best || score > best.score)) best = { score, text };
+      }
+    }
+    return best && best.score >= 0.6 ? best.text : undefined;
+  };
+  return snap;
+}
+export function snapEvidenceToSources(d: Dossier, sources: Source[]): Dossier {
+  const snap = makeSnapper(sources);
+  const claims = d.claims
+    .map((c) => ({
+      ...c,
+      evidence: c.evidence.flatMap((e) => {
+        const excerpt = snap(e.sourceId, e.excerpt);
+        return excerpt ? [{ ...e, excerpt }] : [];
+      }),
+    }))
+    .filter((c) => c.evidence.length > 0);
+  const keep = new Set(claims.map((c) => c.id));
+  const ids = (a: string[]) => a.filter((id) => keep.has(id));
+  return {
+    ...d,
+    claims,
+    contextClaimIds: ids(d.contextClaimIds),
+    peopleClaimIds: ids(d.peopleClaimIds),
+    datesAndLocationsClaimIds: ids(d.datesAndLocationsClaimIds),
+    eventClaimIds: ids(d.eventClaimIds),
+    detailClaimIds: ids(d.detailClaimIds),
+    narrativeTwists: d.narrativeTwists
+      .map((t) => ({ ...t, claimIds: ids(t.claimIds) }))
+      .filter((t) => t.claimIds.length > 0),
+  };
+}
 export function validateDossier(d: Dossier, sources: Source[]) {
   if (new Set(d.claims.map((c) => c.id)).size !== d.claims.length)
     throw new Error("DUPLICATE_CLAIM_ID");
@@ -234,8 +304,13 @@ export function verifyClaims(
     review.claims.some((c) => !d.claims.some((x) => x.id === c.claimId))
   )
     throw new Error("INCOMPLETE_VERIFICATION");
+  const snap = makeSnapper(sources);
   return d.claims.map((c) => {
     const r = review.claims.find((r) => r.claimId === c.id)!;
+    r.evidence = r.evidence.flatMap((e) => {
+      const excerpt = snap(e.sourceId, e.excerpt);
+      return excerpt ? [{ ...e, excerpt }] : [];
+    });
     for (const e of r.evidence) validateEvidence(e, sources);
     let status = r.status;
     const supports = r.evidence.filter((e) => e.stance === "supports");

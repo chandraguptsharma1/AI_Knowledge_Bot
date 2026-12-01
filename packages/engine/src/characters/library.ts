@@ -57,3 +57,23 @@ export const CHARACTER_PRESETS: CharacterPreset[] = [
 export function characterPreset(key: string): CharacterPreset | undefined {
   return CHARACTER_PRESETS.find((c) => c.key === key);
 }
+
+/** Gen Z / finance / study cast (original procedural, license "original"). */
+CHARACTER_PRESETS.push(
+  {
+    key: 'zane', title: 'Zane', role: 'genz_trader', tags: ['male', 'genz', 'trader', 'modern', 'casual', 'crypto'],
+    look: { skin: SKIN.tan, hair: { style: 'short', color: '#14110f' }, outfit: { type: 'sweater', top: '#1f2a44', bottom: '#3a4254', accent: '#22d3ee', shoes: '#f3f4f6' }, accessories: ['hat_flat_cap'], height: 1.0, build: 'regular', eyeColor: '#1f1612' },
+  },
+  {
+    key: 'priya', title: 'Priya', role: 'student', tags: ['female', 'student', 'genz', 'study', 'modern', 'college'],
+    look: { skin: SKIN.brown, hair: { style: 'long', color: '#17110e' }, outfit: { type: 'sweater', top: '#f59e0b', bottom: '#1e3a5f', accent: '#ffffff', shoes: '#f3f4f6' }, accessories: ['round_glasses'], height: 0.95, build: 'slim', eyeColor: '#2b1d14' },
+  },
+  {
+    key: 'rohan', title: 'Rohan', role: 'analyst', tags: ['male', 'analyst', 'finance', 'business', 'modern', 'trader'],
+    look: { skin: SKIN.fair, hair: { style: 'side_part', color: '#241a14' }, outfit: { type: 'shirt', top: '#e5e7eb', bottom: '#1f2937', accent: '#ef4444', shoes: '#1f1b1b' }, accessories: ['tie', 'glasses'], height: 1.02, build: 'regular', eyeColor: '#2b2b2b' },
+  },
+  {
+    key: 'kira', title: 'Kira', role: 'investor', tags: ['female', 'investor', 'finance', 'genz', 'modern', 'founder'],
+    look: { skin: SKIN.light, hair: { style: 'ponytail', color: '#c026d3' }, outfit: { type: 'shirt', top: '#10b981', bottom: '#1f2937', accent: '#f2b84b', shoes: '#2a2a33' }, accessories: ['earrings'], height: 0.97, build: 'slim', eyeColor: '#3b5f3a' },
+  },
+);

@@ -54,7 +54,7 @@ export type BotId = (typeof BOT_IDS)[number];
 const MIN = 60_000;
 
 export const BOTS: Record<BotId, BotDefinition> = {
-  'trend-hunter': { id: 'trend-hunter', number: 1, name: 'Trend Hunter', queue: 'trend-discovery', resource: 'io', defaultConcurrency: 1, timeoutMs: 3 * MIN, attempts: 3, implemented: true },
+  'trend-hunter': { id: 'trend-hunter', number: 1, name: 'Trend Hunter', queue: 'trend-discovery', resource: 'io', defaultConcurrency: 1, timeoutMs: 30 * MIN, attempts: 3, implemented: true },
   'topic-intelligence': { id: 'topic-intelligence', number: 2, name: 'Topic Intelligence', queue: 'topic-scoring', resource: 'api', defaultConcurrency: 4, timeoutMs: 2 * MIN, attempts: 3, implemented: true },
   research: { id: 'research', number: 3, name: 'Research Agent', queue: 'research', resource: 'api', defaultConcurrency: 2, timeoutMs: 10 * MIN, attempts: 3, workingState: 'RESEARCHING', implemented: true },
   'fact-checker': { id: 'fact-checker', number: 4, name: 'Fact Verification Agent', queue: 'fact-verification', resource: 'api', defaultConcurrency: 2, timeoutMs: 10 * MIN, attempts: 3, doneState: 'VERIFIED', implemented: true },

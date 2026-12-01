@@ -292,16 +292,23 @@ export const rendererHandler: BotHandler<{ specVersion: number; timelineHash: st
   );
   const encSetting = await getSetting<unknown>('render.encoder', 'libx264');
   const encoder = typeof encSetting === 'string' ? encSetting : String((encSetting as { fallback?: string } | null)?.fallback ?? 'libx264');
-  const shortsResult = await generateShortsArtifacts({
-    production: p,
-    spec,
-    timeline: tl,
-    timelineHash: h,
-    finalVideoPath: final,
-    actor: `bot:${ctx.botId}`,
-    encoder,
-    signal: ctx.signal,
-  });
+  // Shorts are a bonus: if slicing fails, the full ~3 min video is still the deliverable.
+  let shortsResult: Awaited<ReturnType<typeof generateShortsArtifacts>> = { skipped: true, reason: 'shorts failed', shorts: [] };
+  try {
+    shortsResult = await generateShortsArtifacts({
+      production: p,
+      spec,
+      timeline: tl,
+      timelineHash: h,
+      finalVideoPath: final,
+      actor: `bot:${ctx.botId}`,
+      encoder,
+      signal: ctx.signal,
+    });
+  } catch (err) {
+    ctx.signal.throwIfAborted();
+    await ctx.log('warn', `Shorts generation failed (${(err as Error).message}); continuing with the long video only`);
+  }
   if (!shortsResult.skipped) {
     await ctx.log('info', `generated ${shortsResult.shorts.length} YouTube Short(s) from ${Math.round(tl.durationMs / 1000)}s render`);
   }

@@ -26,6 +26,7 @@ export const CATEGORY_LEXICON: Record<string, Set<string>> = {
   economics: lex('economy economic inflation market currency trade price bank money tariff recession gold'),
   technology: lex('ai robot robots robotic computer internet chip software algorithm digital technology engineering'),
   it_ai: lex('ai artificial intelligence llm llms chatgpt gpt claude gemini openai anthropic deepseek perplexity cursor agent agents agentic automation automate software developer developers dev programming python typescript javascript react node cloud aws azure gcp cyber cybersecurity chip chips gpu nvidia semiconductor tech technology api model models rag ml machine deep neural robotics saas coding devops'),
+  incidents: lex('scam scams scammer fraud fraudster ponzi heist hack hacked hacker breach rugpull laundering scandal meltdown bankruptcy bankrupt collapse collapsed insolvency embezzlement'),
   genz_trading: lex('trader traders trading crypto bitcoin btc eth ethereum solana xrp stock stocks nifty sensex banknifty nasdaq sp500 dow options futures forex candlestick chart charts bull bullish bear bearish market markets fintech defi portfolio hedge etf ipo daytrading scalping swing liquidity altcoin altcoins memecoin sebi sec binance zerodha groww robinhood'),
   business_founders: lex('business businessman businessmen entrepreneur entrepreneurship startup startups founder founders ceo b2b b2c revenue profit margin scaling scale unicorn venture vc funding valuation pitch brand branding marketing sales ecommerce dropshipping agency bootstrap franchise management strategy moat acquisition apple google microsoft meta amazon tesla stripe shopify figma vercel tata infosys tcs reliance'),
   money_making: lex('money wealth income passive hustle sidehustle monetize monetization earn earning earnings roi dividend dividends compounding cashflow finance financial invest investing investment millionaire billionaire creator youtube affiliate budget debt tax taxes saving savings rich'),
@@ -35,6 +36,7 @@ export const CATEGORY_LEXICON: Record<string, Set<string>> = {
 /** Multi-word niche phrases and case-sensitive tokens (e.g. "IT") that complement single-token matching. */
 const NICHE_PHRASES: Record<string, string[]> = {
   it_ai: ['information technology', 'it sector', 'it industry', 'it jobs', 'it career', 'it company', 'it companies', 'ai agent', 'ai agents', 'ai tool', 'ai tools', 'gen ai', 'generative ai', 'machine learning', 'deep learning', 'data science', 'software engineer', 'web development', 'cloud computing'],
+  incidents: ['rug pull', 'market crash', 'stock market crash', 'crypto crash', 'flash crash', 'bank run', 'insider trading', 'pump and dump', 'data breach', 'ponzi scheme', 'financial fraud', 'accounting fraud'],
   genz_trading: ['gen z', 'gen-z', 'stock market', 'share market', 'crypto trading', 'day trading', 'swing trading', 'algo trading', 'options trading', 'risk management', 'price action', 'mutual fund', 'mutual funds', 'sip'],
   business_founders: ['business model', 'case study', 'venture capital', 'angel investor', 'product market fit', 'go to market', 'small business', 'online business'],
   money_making: ['make money', 'making money', 'earn money', 'side hustle', 'passive income', 'financial freedom', 'wealth building', 'personal finance', 'creator economy', 'youtube automation', 'high income', 'cash flow'],
@@ -56,6 +58,7 @@ const ANIMATION_PRIOR: Record<string, number> = {
   psychology: 0.55,
   economics: 0.6,
   it_ai: 0.8,
+  incidents: 0.75,
   genz_trading: 0.75,
   business_founders: 0.75,
   money_making: 0.7,
@@ -69,6 +72,7 @@ const ANIMATION_PRIOR: Record<string, number> = {
  * World Cup", "the New Deal") from the anniversary feed are judged on merit.
  */
 export const REJECT_RULES: { reason: string; words?: Set<string>; phrases?: string[] }[] = [
+  { reason: 'AI-related (channel excludes AI topics)', words: lex('ai chatgpt openai llm llms gpt genai copilot anthropic deepseek perplexity gemini chatbot chatbots'), phrases: ['artificial intelligence', 'machine learning', 'generative ai', 'ai agent', 'ai agents'] },
   { reason: 'sports', words: lex('nfl nba mlb nhl ufc wwe epl soccer basketball baseball cricket ipl t20 fifa olympics wimbledon championship championships tournament darts tennis golf f1 formula football badminton hockey boxing match scoreboard league playoff playoffs quarterback touchdown lakers knicks warriors yankees'), phrases: ['premier league', 'champions league', 'world series', 'super bowl', 'world cup', 'grand prix', ' vs ', ' v '] },
   { reason: 'shopping/deals', words: lex('coupon coupons'), phrases: ['black friday', 'cyber monday', 'prime day', 'deals', 'discount code', 'on sale'] },
   { reason: 'utility search', words: lex('powerball megamillions lottery outage login'), phrases: ['flight status', 'weather forecast', 'near me', 'time zone', 'opening hours', 'what time', 'mega millions', 'is down'] },
@@ -175,7 +179,7 @@ export function scoreTopic(i: ScoringInput): ScoringResult {
     }
   }
   if (!reject && i.requireNicheMatch && (!cls.category || cls.hits.length === 0)) {
-    reject = 'off-niche (requires students, Gen Z traders, business, money-making, IT or AI)';
+    reject = 'off-niche (requires Gen Z, trading, money, study/career or financial incidents)';
   }
 
   // --- trending: how much attention the topic has right now -----------------

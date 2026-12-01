@@ -160,3 +160,6 @@ export const ENVIRONMENTS: EnvironmentDef[] = [
 export function environmentDef(key: string): EnvironmentDef | undefined {
   return ENVIRONMENTS.find((e) => e.key === key);
 }
+
+import { EXTRA_ENVIRONMENTS } from './extra.js';
+ENVIRONMENTS.push(...EXTRA_ENVIRONMENTS);

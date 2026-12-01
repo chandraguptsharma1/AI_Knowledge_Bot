@@ -13,7 +13,7 @@
 
 import { spawn, exec, execSync } from 'node:child_process';
 import { createConnection } from 'node:net';
-import { existsSync, mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import readline from 'node:readline';
@@ -237,11 +237,18 @@ ${c.cyan}${c.bright}============================================================
   freePort(3410);
 
   // 1. Check if database / redis ports already online (and Postgres is genuinely accepting connections)
-  let pgUp = existsSync(pgIsReady) ? isPostgresReady(pgIsReady) : await checkPort('127.0.0.1', 15432);
+  // Remote Postgres (e.g. Supabase): DATABASE_URL in .env points off-machine, so skip local Postgres.
+  let remoteDb = false;
+  try {
+    const envText = existsSync(join(ROOT_DIR, '.env')) ? readFileSync(join(ROOT_DIR, '.env'), 'utf8') : '';
+    const line = envText.split(/\r?\n/).find((l) => l.startsWith('DATABASE_URL='));
+    if (line && !/@(127\.0\.0\.1|localhost)[:/]/.test(line)) remoteDb = true;
+  } catch {}
+  let pgUp = remoteDb ? true : existsSync(pgIsReady) ? isPostgresReady(pgIsReady) : await checkPort('127.0.0.1', 15432);
   let redisUp = await checkPort('127.0.0.1', 16379);
 
   // If Postgres is mid-recovery or mid-shutdown from a prior run, give it a moment to settle
-  if (!pgUp && (await checkPort('127.0.0.1', 15432))) {
+  if (!remoteDb && !pgUp && (await checkPort('127.0.0.1', 15432))) {
     infraLog('PostgreSQL port 15432 is busy (recovering/shutting down), waiting...');
     pgUp = await waitForPostgresReady(pgIsReady, 6000);
   }

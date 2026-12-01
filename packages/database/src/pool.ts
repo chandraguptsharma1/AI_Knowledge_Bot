@@ -13,7 +13,9 @@ export function getPool(): pg.Pool {
     loadEnv();
     const connectionString = process.env.DATABASE_URL;
     if (!connectionString) throw new Error('DATABASE_URL is not set (see .env.example)');
-    pool = new pg.Pool({ connectionString, max: Number(process.env.PG_POOL_MAX ?? 10) });
+    // Hosted Postgres (e.g. Supabase) requires TLS; set PG_SSL=require to enable it.
+    const ssl = process.env.PG_SSL === 'require' ? { rejectUnauthorized: false } : undefined;
+    pool = new pg.Pool({ connectionString, ssl, max: Number(process.env.PG_POOL_MAX ?? 10) });
     pool.on('error', (err) => {
       // Idle client errors (e.g. DB restart) must not crash the process.
       console.error('[db] idle client error:', err.message);

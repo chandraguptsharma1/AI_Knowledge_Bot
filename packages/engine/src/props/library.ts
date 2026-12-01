@@ -194,3 +194,6 @@ export const PROPS: PropDef[] = [
 export function propDef(key: string): PropDef | undefined {
   return PROPS.find((p) => p.key === key);
 }
+
+import { EXTRA_PROPS } from './extra.js';
+PROPS.push(...EXTRA_PROPS);

@@ -1,8 +1,9 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
+import pg from 'pg';
 import { getPool } from './pool.js';
-import { repoRoot } from './env.js';
+import { loadEnv, repoRoot } from './env.js';
 
 /**
  * Forward-only SQL migration runner. Each file runs in its own transaction and
@@ -12,7 +13,14 @@ import { repoRoot } from './env.js';
 export async function migrate(log: (m: string) => void = console.log): Promise<string[]> {
   const dir = join(repoRoot(), 'database', 'migrations');
   const files = readdirSync(dir).filter((f) => /^\d+_.+\.sql$/.test(f)).sort();
-  const client = await getPool().connect();
+  // Advisory locks are session-scoped, so on a transaction-mode pooler (Supabase :6543)
+  // migrations must use a session/direct connection via DATABASE_URL_MIGRATE.
+  loadEnv();
+  const migrateUrl = process.env.DATABASE_URL_MIGRATE;
+  const own = migrateUrl
+    ? new pg.Pool({ connectionString: migrateUrl, max: 1, ssl: process.env.PG_SSL === 'require' ? { rejectUnauthorized: false } : undefined })
+    : undefined;
+  const client = await (own ?? getPool()).connect();
   const applied: string[] = [];
   try {
     await client.query('SELECT pg_advisory_lock(727001)');
@@ -48,5 +56,6 @@ export async function migrate(log: (m: string) => void = console.log): Promise<s
   } finally {
     await client.query('SELECT pg_advisory_unlock(727001)').catch(() => undefined);
     client.release();
+    if (own) await own.end();
   }
 }
