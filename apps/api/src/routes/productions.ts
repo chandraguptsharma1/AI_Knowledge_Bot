@@ -8,6 +8,7 @@ import {
   listProductions,
   productionTransitions,
   query,
+  resolveDefaultProductionShape,
   transitionProduction,
 } from '@tkt/database';
 import { resumeProduction, retryDeadLetter } from '@tkt/queue-sdk';
@@ -46,7 +47,8 @@ export async function productionRoutes(app: FastifyInstance) {
 
   app.post('/api/productions', { preHandler: requireRole('editor') }, async (req, reply) => {
     const body = createBody.parse(req.body);
-    const p = await createProduction(body, `user:${req.user!.id}`);
+    const shape = await resolveDefaultProductionShape(body.format, body.targetDurationS);
+    const p = await createProduction({ ...body, format: shape.format, targetDurationS: shape.targetDurationS }, `user:${req.user!.id}`);
     await audit({ actor: `user:${req.user!.id}`, action: 'production.create', entityType: 'production', entityId: p.id, ip: req.ip });
     return reply.code(201).send(p);
   });

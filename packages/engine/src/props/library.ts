@@ -63,17 +63,24 @@ export const PROPS: PropDef[] = [
   {
     key: 'lamp', title: 'Desk lamp', category: 'tech', tags: ['lamp', 'light', 'office', 'desk'], width: 120, height: 210,
     periods: ['1930s', '1950s', 'modern'], animations: ['glow'],
-    draw: ({ phase }) => `<ellipse cx="0" cy="-8" rx="55" ry="12" fill="#2f4a3a" ${st()}/><path d="M0 -14 L-20 -120 L40 -180" fill="none" stroke="#2f4a3a" stroke-width="12" stroke-linecap="round"/>` +
-      `<path d="M14 -205 L84 -160 L58 -128 Z" fill="#3f6e52" ${st()}/>` +
-      (phase > 0 ? `<path d="M70 -146 L200 40 L-60 40 Z" fill="#ffe9a8" opacity="${r1(0.22 * Math.min(1, phase))}"/><circle cx="66" cy="-142" r="12" fill="#fff4c4" opacity="${r1(Math.min(1, phase))}"/>` : ''),
+    draw: ({ phase }) => {
+      const p = Math.min(1, Math.max(0, phase));
+      const beamOp = Math.round(0.22 * p * 100) / 100;
+      const bulbOp = Math.round(p * 100) / 100;
+      return `<ellipse cx="0" cy="-8" rx="55" ry="12" fill="#2f4a3a" ${st()}/><path d="M0 -14 L-20 -120 L40 -180" fill="none" stroke="#2f4a3a" stroke-width="12" stroke-linecap="round"/>` +
+        `<path d="M14 -205 L84 -160 L58 -128 Z" fill="#3f6e52" ${st()}/>` +
+        (beamOp >= 0.02 ? `<path d="M70 -146 L200 40 L-60 40 Z" fill="#ffe9a8" fill-opacity="${beamOp}"/>` : '') +
+        (bulbOp >= 0.02 ? `<circle cx="66" cy="-142" r="12" fill="#fff4c4" fill-opacity="${bulbOp}"/>` : '');
+    },
   },
   {
     key: 'telephone', title: 'Rotary telephone', category: 'tech', tags: ['phone', 'telephone', 'call', 'vintage'], width: 150, height: 110,
     periods: ['1930s', '1950s'], animations: ['ring'],
     draw: ({ t, phase }) => {
       const shake = phase > 0 ? Math.sin(t * 60) * 4 : 0;
+      const ringOp = Math.max(0.05, r1(0.5 + 0.5 * Math.sin(t * 14)));
       return `<g transform="rotate(${r1(shake)} 0 -40)"><path d="M-70 0 L-54 -64 L54 -64 L70 0 Z" fill="#20202a" ${st()}/><circle cx="0" cy="-34" r="26" fill="#e9e3d2" ${st(4)}/><circle cx="0" cy="-34" r="8" fill="#20202a"/><path d="M-78 -76 Q0 -112 78 -76 L68 -62 Q0 -88 -68 -62 Z" fill="#20202a" ${st()}/></g>` +
-        (phase > 0 ? `<path d="M-96 -96 q-14 14 0 28 M96 -96 q14 14 0 28 M-112 -110 q-22 28 0 56 M112 -110 q22 28 0 56" fill="none" stroke="#f2b84b" stroke-width="6" stroke-linecap="round" opacity="${r1(0.5 + 0.5 * Math.sin(t * 14))}"/>` : '');
+        (phase > 0 ? `<path d="M-96 -96 q-14 14 0 28 M96 -96 q14 14 0 28 M-112 -110 q-22 28 0 56 M112 -110 q22 28 0 56" fill="none" stroke="#f2b84b" stroke-width="6" stroke-linecap="round" stroke-opacity="${ringOp}"/>` : '');
     },
   },
   {
@@ -87,7 +94,7 @@ export const PROPS: PropDef[] = [
     key: 'computer', title: 'Computer', category: 'tech', tags: ['computer', 'screen', 'technology', 'modern', 'office'], width: 230, height: 210,
     periods: ['modern'], animations: ['screen'],
     draw: ({ t, phase }) => `<rect x="-115" y="-210" width="230" height="150" rx="12" fill="#2b2f3a" ${st()}/><rect x="-100" y="-196" width="200" height="122" rx="6" fill="${phase > 0 ? '#163f5c' : '#10131a'}"/>` +
-      (phase > 0 ? Array.from({ length: 5 }, (_, i) => `<rect x="-86" y="${-184 + i * 22}" width="${r1(60 + ((i * 37 + Math.floor(t * 2) * 13) % 90))}" height="9" rx="4" fill="#4fd1c5" opacity="0.85"/>`).join('') : '') +
+      (phase > 0 ? Array.from({ length: 5 }, (_, i) => `<rect x="-86" y="${-184 + i * 22}" width="${r1(60 + ((i * 37 + Math.floor(t * 2) * 13) % 90))}" height="9" rx="4" fill="#4fd1c5" fill-opacity="0.85"/>`).join('') : '') +
       `<rect x="-18" y="-60" width="36" height="44" fill="#3a3f4c" ${st(4)}/><rect x="-70" y="-18" width="140" height="18" rx="6" fill="#3a3f4c" ${st(4)}/>`,
   },
   {
@@ -101,7 +108,7 @@ export const PROPS: PropDef[] = [
     periods: ['1800s', '1900s', '1930s', '1950s', 'modern'], animations: ['bubble'],
     draw: ({ t, phase, variant }) => {
       const c = variant === 'green' ? '#59c97a' : variant === 'purple' ? '#9b6be0' : '#4fb3e8';
-      const bubbles = phase > 0 ? Array.from({ length: 5 }, (_, i) => { const y = -20 - (((t * 60 + i * 23) % 70)); return `<circle cx="${-14 + i * 7}" cy="${r1(y)}" r="${4 + (i % 2) * 2}" fill="#fff" opacity="0.7"/>`; }).join('') : '';
+      const bubbles = phase > 0 ? Array.from({ length: 5 }, (_, i) => { const y = -20 - (((t * 60 + i * 23) % 70)); return `<circle cx="${-14 + i * 7}" cy="${r1(y)}" r="${4 + (i % 2) * 2}" fill="#fff" fill-opacity="0.7"/>`; }).join('') : '';
       return `<path d="M-14 -130 L14 -130 L14 -84 L44 -12 Q48 0 34 0 L-34 0 Q-48 0 -44 -12 L-14 -84 Z" fill="#eaf6fb" fill-opacity="0.6" ${st()}/><path d="M-34 -36 L34 -36 L42 -12 Q44 -4 34 -4 L-34 -4 Q-44 -4 -42 -12 Z" fill="${c}"/>${bubbles}<rect x="-18" y="-138" width="36" height="12" rx="4" fill="#c9cfd6" ${st(4)}/>`;
     },
   },
@@ -130,7 +137,7 @@ export const PROPS: PropDef[] = [
     draw: ({ t, phase }) => {
       const spin = phase > 0 ? (t * 720) % 360 : 0;
       const wheel = (x: number, r: number) => `<g transform="translate(${x} ${-r}) rotate(${r1(spin)})"><circle r="${r}" fill="#2a2a32" ${st()}/><circle r="${r * 0.5}" fill="#7a2230" ${st(3)}/><path d="M${-r * 0.8} 0 L${r * 0.8} 0 M0 ${-r * 0.8} L0 ${r * 0.8}" stroke="#9a9aa6" stroke-width="5"/></g>`;
-      const puff = phase > 0 ? Array.from({ length: 4 }, (_, i) => { const k = ((t * 0.9 + i * 0.25) % 1); return `<circle cx="${r1(170 - k * 260)}" cy="${r1(-330 - k * 140)}" r="${r1(24 + k * 50)}" fill="#e9eef3" opacity="${r1(0.85 * (1 - k))}"/>`; }).join('') : '';
+      const puff = phase > 0 ? Array.from({ length: 4 }, (_, i) => { const k = ((t * 0.9 + i * 0.25) % 1); const op = Math.max(0.05, r1(0.85 * (1 - k))); return `<circle cx="${r1(170 - k * 260)}" cy="${r1(-330 - k * 140)}" r="${r1(24 + k * 50)}" fill="#e9eef3" fill-opacity="${op}"/>`; }).join('') : '';
       return `${puff}<rect x="-300" y="-250" width="200" height="170" rx="10" fill="#2f5a3e" ${st()}/><rect x="-270" y="-226" width="70" height="60" rx="6" fill="#cfe8f5" ${st(4)}/><path d="M-110 -200 L240 -200 Q300 -200 300 -150 L300 -90 L-110 -90 Z" fill="#2f6b4a" ${st()}/><rect x="150" y="-290" width="44" height="90" rx="6" fill="#23232b" ${st()}/><rect x="-320" y="-96" width="640" height="26" rx="8" fill="#23232b" ${st(4)}/>` +
         `${wheel(-210, 52)}${wheel(-60, 70)}${wheel(100, 70)}${wheel(240, 46)}<path d="M-60 -70 L100 -70" stroke="#c9cfd6" stroke-width="10" stroke-linecap="round"/>`;
     },
@@ -149,7 +156,7 @@ export const PROPS: PropDef[] = [
     periods: ['any'], animations: [],
     draw: ({ variant }) => {
       const sky = variant === 'night' ? '#1f2a4a' : '#9fd3f2';
-      return `<rect x="-130" y="-300" width="260" height="300" rx="8" fill="#e9dfc9" ${st()}/><rect x="-112" y="-282" width="224" height="264" fill="${sky}"/>${variant === 'night' ? '<circle cx="50" cy="-220" r="22" fill="#f4f1d0"/>' : '<circle cx="60" cy="-230" r="28" fill="#fff1a8"/><ellipse cx="-40" cy="-160" rx="50" ry="18" fill="#fff" opacity="0.9"/>'}<path d="M0 -282 L0 -18 M-112 -150 L112 -150" stroke="#e9dfc9" stroke-width="14"/><rect x="-142" y="-14" width="284" height="18" rx="5" fill="#cbbd9e" ${st(4)}/>`;
+      return `<rect x="-130" y="-300" width="260" height="300" rx="8" fill="#e9dfc9" ${st()}/><rect x="-112" y="-282" width="224" height="264" fill="${sky}"/>${variant === 'night' ? '<circle cx="50" cy="-220" r="22" fill="#f4f1d0"/>' : '<circle cx="60" cy="-230" r="28" fill="#fff1a8"/><ellipse cx="-40" cy="-160" rx="50" ry="18" fill="#fff" fill-opacity="0.9"/>'}<path d="M0 -282 L0 -18 M-112 -150 L112 -150" stroke="#e9dfc9" stroke-width="14"/><rect x="-142" y="-14" width="284" height="18" rx="5" fill="#cbbd9e" ${st(4)}/>`;
     },
   },
   {

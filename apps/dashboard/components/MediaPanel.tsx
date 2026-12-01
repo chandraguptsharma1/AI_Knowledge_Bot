@@ -30,11 +30,33 @@ export function MediaPanel({ productionId }: { productionId: string }) {
   const srt = latest('captions_srt');
   const report = data.reports[0];
   const spec = data.specs[0];
+  const shortClipsMap = new Map<string, Artifact>();
+  for (const a of data.artifacts) {
+    if (a.kind !== 'short_clip') continue;
+    const key = String(a.metadata.shortId ?? a.id);
+    if (!shortClipsMap.has(key)) shortClipsMap.set(key, a);
+  }
+  const shortClips = [...shortClipsMap.values()].sort(
+    (a, b) => Number(a.metadata.index ?? 0) - Number(b.metadata.index ?? 0),
+  );
 
   async function retry() {
     try {
       const r = await api<{ jobId: string }>(`/api/productions/${productionId}/media/retry`, { method: 'POST', body: { stage } });
       setMsg(`Queued ${stage} (${r.jobId})`);
+      void reload();
+    } catch (e) {
+      setMsg((e as Error).message);
+    }
+  }
+  async function generateShorts() {
+    try {
+      setMsg('Generating Shorts from final video...');
+      const r = await api<{ shorts?: unknown[]; skipped?: boolean; reason?: string }>(`/api/productions/${productionId}/shorts`, {
+        method: 'POST',
+        body: { force: true },
+      });
+      setMsg(r.skipped ? `Shorts skipped: ${r.reason}` : `Generated ${r.shorts?.length ?? 0} Short(s).`);
       void reload();
     } catch (e) {
       setMsg((e as Error).message);
@@ -69,6 +91,7 @@ export function MediaPanel({ productionId }: { productionId: string }) {
           )}
           <div className="btn-row" style={{ marginTop: 8 }}>
             {final && <a className="btn sm primary" href={`/api/media/artifacts/${final.id}/file?download=1`}>Download final ({fmtBytes(final.size_bytes ?? 0)})</a>}
+            {final && <button className="btn sm" onClick={generateShorts}>Generate Shorts</button>}
             {preview && <a className="btn sm" href={`/api/media/artifacts/${preview.id}/file?download=1`}>Preview 540p</a>}
             {srt && <a className="btn sm" href={`/api/media/artifacts/${srt.id}/file?download=1`}>Captions .srt</a>}
           </div>
@@ -107,6 +130,31 @@ export function MediaPanel({ productionId }: { productionId: string }) {
           )}
         </div>
       </div>
+      {shortClips.length > 0 && (
+        <div className="mt">
+          <b>Generated Shorts ({shortClips.length})</b>
+          <div className="grid two" style={{ marginTop: 8 }}>
+            {shortClips.map((s) => (
+              <div key={s.id} className="card" style={{ padding: 12 }}>
+                <div className="row between wrap" style={{ marginBottom: 6 }}>
+                  <b>{String(s.metadata.label ?? s.metadata.shortId ?? 'Short')}</b>
+                  <span className="badge info">{Number(s.metadata.durationSec ?? 0).toFixed(1)}s · {String(s.metadata.width ?? 1080)}×{String(s.metadata.height ?? 1920)}</span>
+                </div>
+                {Boolean(s.metadata.hookText) && (
+                  <div className="faint" style={{ fontSize: 12, marginBottom: 8 }}>{String(s.metadata.hookText)}</div>
+                )}
+                <video controls preload="metadata" playsInline style={{ width: '100%', maxHeight: 360, borderRadius: 8 }} src={`/api/media/artifacts/${s.id}/file`} />
+                <div className="btn-row" style={{ marginTop: 8 }}>
+                  <a className="btn sm primary" href={`/api/media/artifacts/${s.id}/file?download=1`}>Download Short ({fmtBytes(s.size_bytes ?? 0)})</a>
+                  {Boolean(s.metadata.srtArtifactId) && (
+                    <a className="btn sm" href={`/api/media/artifacts/${String(s.metadata.srtArtifactId)}/file?download=1`}>Short .srt</a>
+                  )}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
       {sheet && (
         <div className="mt">
           <b>Contact sheet</b>

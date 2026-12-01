@@ -35,12 +35,16 @@ function Pipeline() {
   const { data, error, reload } = usePoll<Production[]>(`/api/productions${state ? `?state=${state}` : ''}`, 4000);
   const { data: dls } = usePoll<{ id: number; queue: string; job_id: string; error: string; failed_at: string }[]>('/api/dead-letters', 8000);
   const [title, setTitle] = useState('');
+  const [format, setFormat] = useState<'long_form' | 'short'>('long_form');
   const [msg, setMsg] = useState<string>();
 
   async function create(e: React.FormEvent) {
     e.preventDefault();
     try {
-      await api('/api/productions', { method: 'POST', body: { title } });
+      await api('/api/productions', {
+        method: 'POST',
+        body: { title, format, targetDurationS: format === 'long_form' ? 178 : 45 },
+      });
       setTitle('');
       void reload();
     } catch (err) {
@@ -64,7 +68,11 @@ function Pipeline() {
           <h1 className="page-title">Production Pipeline</h1>
           <p className="page-sub">Every video, its current stage and its full history.</p>
         </div>
-        <form className="row" onSubmit={create}>
+        <form className="row wrap" onSubmit={create}>
+          <select className="input" style={{ width: 170 }} value={format} onChange={(e) => setFormat(e.target.value as 'long_form' | 'short')}>
+            <option value="long_form">2:58 Long + Shorts</option>
+            <option value="short">Short (45s)</option>
+          </select>
           <input className="input" style={{ width: 260 }} placeholder="New production title (manual)" value={title} onChange={(e) => setTitle(e.target.value)} minLength={3} required />
           <button className="btn primary" type="submit">Create</button>
         </form>

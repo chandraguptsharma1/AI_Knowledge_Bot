@@ -33,9 +33,41 @@ export default function ProductionDetail() {
     }
   }
 
+  async function approveClaims() {
+    try {
+      const r = await api<{ approvedCount: number }>(`/api/intelligence/${id}/approve-claims`, { method: 'POST', body: {} });
+      setMsg(`Approved ${r.approvedCount} claims and queued 2:58 script writer.`);
+      void reload();
+    } catch (e) {
+      setMsg((e as Error).message);
+    }
+  }
+
+  async function approveScript() {
+    try {
+      const r = await api<{ version: number }>(`/api/intelligence/${id}/approve-script`, { method: 'POST', body: {} });
+      setMsg(`Approved script v${r.version} and queued storyboard.`);
+      void reload();
+    } catch (e) {
+      setMsg((e as Error).message);
+    }
+  }
+
+  async function retryScript() {
+    try {
+      await api(`/api/intelligence/${id}/retry`, { method: 'POST', body: { stage: 'story-writer' } });
+      setMsg('Regenerating 2:58 script...');
+      void reload();
+    } catch (e) {
+      setMsg((e as Error).message);
+    }
+  }
+
   if (!data) return <ErrorNote error={error} />;
   const p = data.production;
   const terminal = ['CANCELLED', 'REJECTED'].includes(p.state);
+  const scriptCriticStopped = p.current_stage === 'script-critic' || data.checkpoints.some((c) => c.stage === 'script-critic');
+  const factDone = !scriptCriticStopped && data.checkpoints.some((c) => c.stage === 'fact-checker' && c.status === 'completed');
 
   return (
     <>
@@ -51,12 +83,47 @@ export default function ProductionDetail() {
           </div>
         </div>
         <div className="btn-row">
+          <Link className="btn" href={`/research/${p.id}`}>Research &amp; Script Studio</Link>
           {(p.state === 'PAUSED' || p.state === 'FAILED') && <button className="btn primary" onClick={() => act('resume')}>Resume</button>}
           {!terminal && p.state !== 'PAUSED' && p.state !== 'PUBLISHED' && <button className="btn" onClick={() => act('pause')}>Pause</button>}
           {!terminal && p.state !== 'PUBLISHED' && <button className="btn danger" onClick={() => act('cancel')}>Cancel</button>}
         </div>
       </div>
-      <ErrorNote error={msg?.endsWith('ok') ? undefined : msg} />
+      <ErrorNote error={msg?.endsWith('ok') || msg?.startsWith('Approved') || msg?.startsWith('Regenerating') ? undefined : msg} />
+      {(msg?.startsWith('Approved') || msg?.startsWith('Regenerating')) && <div className="card" style={{ marginBottom: 14, borderColor: 'var(--green)' }}>{msg}</div>}
+      {p.state === 'NEEDS_MANUAL_REVIEW' && factDone && (
+        <div className="card" style={{ marginBottom: 14, borderColor: 'var(--gold)' }}>
+          <div className="row between wrap" style={{ gap: 12 }}>
+            <div>
+              <b>Manual claim review required</b>
+              <div className="faint" style={{ fontSize: 13, marginTop: 4 }}>
+                Fact-checker collected source evidence and flagged claims for your approval before writing the 2:58 script.
+              </div>
+            </div>
+            <div className="btn-row">
+              <Link className="btn" href={`/research/${p.id}`}>Inspect Claims</Link>
+              <button className="btn primary" onClick={approveClaims}>Approve Claims &amp; Start Script</button>
+            </div>
+          </div>
+        </div>
+      )}
+      {p.state === 'NEEDS_MANUAL_REVIEW' && scriptCriticStopped && (
+        <div className="card" style={{ marginBottom: 14, borderColor: 'var(--gold)' }}>
+          <div className="row between wrap" style={{ gap: 12 }}>
+            <div>
+              <b>Script critic requires your decision</b>
+              <div className="faint" style={{ fontSize: 13, marginTop: 4 }}>
+                Script finished its revision cycles and is waiting for your approval or a fresh 2:58 regeneration.
+              </div>
+            </div>
+            <div className="btn-row">
+              <Link className="btn" href={`/research/${p.id}`}>Inspect Script</Link>
+              <button className="btn" onClick={retryScript}>Regenerate 2:58 Script</button>
+              <button className="btn primary" onClick={approveScript}>Approve Script &amp; Storyboard</button>
+            </div>
+          </div>
+        </div>
+      )}
       {p.last_error && <div className="err-box" style={{ marginBottom: 14 }}>Last error: {p.last_error}</div>}
       <div className="card"><StageStrip state={p.state} previous={p.previous_state} /></div>
       <MediaPanel productionId={p.id} />

@@ -43,6 +43,7 @@ const bots = [
 let server: Server;
 let base = "";
 let saved: any;
+let savedAutoMedia: unknown;
 let localBefore: string | undefined;
 let app: Awaited<ReturnType<typeof buildApp>>;
 let failCritic = false;
@@ -178,6 +179,8 @@ async function fixtureProduction(label: string) {
 beforeAll(async () => {
   await migrate(() => {});
   saved = await getSetting("ai.config", defaults);
+  savedAutoMedia = await getSetting("pipeline.auto_media_from_storyboard", null);
+  await setSetting("pipeline.auto_media_from_storyboard", false, "test");
   localBefore = process.env.AI_LOCAL_BASE_URL;
   server = createServer(async (req, res) => {
     let raw = "";
@@ -261,6 +264,8 @@ afterAll(async () => {
   await query("DELETE FROM ai_cache WHERE provider='local'");
   await query("DELETE FROM ai_provider_health WHERE provider='local'");
   await setSetting("ai.config", saved, "test");
+  if (savedAutoMedia !== null)
+    await setSetting("pipeline.auto_media_from_storyboard", savedAutoMedia, "test");
   if (localBefore === undefined) delete process.env.AI_LOCAL_BASE_URL;
   else process.env.AI_LOCAL_BASE_URL = localBefore;
   await app?.close();

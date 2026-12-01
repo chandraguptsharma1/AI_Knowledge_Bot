@@ -17,6 +17,8 @@ let base = '';
 let savedSources: unknown;
 let savedScheduler: unknown;
 let savedInterval: unknown;
+let savedCategories: unknown;
+let savedNicheFilter: unknown;
 
 const gt = (titles: { t: string; traffic: string; urls: string[] }[]) => `<?xml version="1.0" encoding="UTF-8"?>
 <rss xmlns:ht="https://trends.google.com/trending/rss" version="2.0"><channel><title>Daily Search Trends</title>
@@ -106,7 +108,11 @@ beforeAll(async () => {
   savedSources = await getSetting('trends.sources', []);
   savedScheduler = await getSetting('trends.scheduler_enabled', true);
   savedInterval = await getSetting('trends.interval_minutes', 120);
+  savedCategories = await getSetting('production.categories', []);
+  savedNicheFilter = await getSetting('topics.niche_filter', null);
   await setSetting('trends.scheduler_enabled', false, 'test');
+  await setSetting('production.categories', ['ancient_civilizations', 'forgotten_inventions', 'unusual_history'], 'test');
+  await setSetting('topics.niche_filter', { enabled: false, requireNicheMatch: false, audiences: [] }, 'test');
   await setSetting(
     'trends.sources',
     [
@@ -135,6 +141,8 @@ afterAll(async () => {
   await query(`DELETE FROM trend_scan_runs WHERE source_id = ANY($1::text[])`, [SOURCE_IDS]);
   await setSetting('trends.sources', savedSources, 'test');
   await setSetting('trends.scheduler_enabled', savedScheduler, 'test');
+  await setSetting('production.categories', savedCategories, 'test');
+  if (savedNicheFilter !== null) await setSetting('topics.niche_filter', savedNicheFilter, 'test');
   await syncTrendSchedule(savedScheduler === true, Number(savedInterval));
   server.close();
   await closeQueues();

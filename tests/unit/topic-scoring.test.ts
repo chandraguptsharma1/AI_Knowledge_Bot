@@ -54,4 +54,62 @@ describe('topic scoring (heuristic-v1)', () => {
     expect(scoreTopic(input)).toEqual(scoreTopic(input));
     expect(scoreTopic({ ...input, maxSimilarity: 0.9 }).total).toBeLessThan(scoreTopic(input).total);
   });
+
+  it('matches target niche audiences and rejects off-niche random topics when requireNicheMatch is enabled', () => {
+    const nicheAllowed = ['it_ai', 'genz_trading', 'business_founders', 'money_making', 'students_career'];
+    const nicheBase = {
+      ...base,
+      targetCountries: ['IN', 'US', 'GB', 'CA', 'AU'],
+      allowedCategories: nicheAllowed,
+      requireNicheMatch: true,
+    };
+
+    const aiTopic = scoreTopic({
+      ...nicheBase,
+      title: 'OpenAI launches new AI coding agent for IT developers',
+      geo: ['GLOBAL'],
+      signal: { sourceType: 'rss:techcrunch-ai' },
+      sourceUrls: ['https://techcrunch.com/ai-agent'],
+    });
+    expect(aiTopic.rejectReason).toBeUndefined();
+    expect(aiTopic.category).toBe('it_ai');
+    expect(aiTopic.total).toBeGreaterThanOrEqual(62);
+
+    const tradingTopic = scoreTopic({
+      ...nicheBase,
+      title: 'How Gen Z traders manage risk in Nifty and crypto options',
+      geo: ['IN'],
+      signal: { sourceType: 'google_trends', maxTraffic: 50000 },
+      sourceUrls: ['https://www.cnbc.com/markets'],
+    });
+    expect(tradingTopic.rejectReason).toBeUndefined();
+    expect(tradingTopic.category).toBe('genz_trading');
+
+    const bizTopic = classify('How SaaS startup founders scale B2B revenue and profit margins', null, nicheAllowed);
+    expect(bizTopic.category).toBe('business_founders');
+
+    const moneyTopic = classify('5 passive income side hustles to make money with automation', null, nicheAllowed);
+    expect(moneyTopic.category).toBe('money_making');
+
+    const studentTopic = classify('Top AI skills for college students preparing for campus placements', null, nicheAllowed);
+    expect(studentTopic.category).toBe('students_career');
+
+    const offNiche = scoreTopic({
+      ...nicheBase,
+      title: 'Best pasta recipe for Sunday family dinner',
+      geo: ['US'],
+      signal: { sourceType: 'google_trends', maxTraffic: 200000 },
+      sourceUrls: ['https://example.com/pasta'],
+    });
+    expect(offNiche.rejectReason).toMatch(/off-niche/);
+
+    const cricket = scoreTopic({
+      ...nicheBase,
+      title: 'IPL cricket match live score highlights',
+      geo: ['IN'],
+      signal: { sourceType: 'google_trends', maxTraffic: 500000 },
+      sourceUrls: ['https://example.com/ipl'],
+    });
+    expect(cricket.rejectReason).toBe('sports');
+  });
 });

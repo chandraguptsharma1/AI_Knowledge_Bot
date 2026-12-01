@@ -73,7 +73,15 @@ function headers(id: ProviderId) {
       : id === "anthropic"
         ? { "x-api-key": key, "anthropic-version": "2023-06-01" }
         : key
-          ? { Authorization: `Bearer ${key}` }
+          ? {
+              Authorization: `Bearer ${key}`,
+              ...(id === "openrouter"
+                ? {
+                    "HTTP-Referer": "http://127.0.0.1:3410",
+                    "X-Title": "The Knowledge Tales",
+                  }
+                : {}),
+            }
           : {}),
   };
 }

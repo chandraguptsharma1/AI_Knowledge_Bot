@@ -17,7 +17,12 @@ export const researchConfigSchema = z
   })
   .strict();
 export async function researchConfig() {
-  return researchConfigSchema.parse(await getSetting("research.config", {}));
+  const cfg = researchConfigSchema.parse(await getSetting("research.config", {}));
+  const hasTavilyKey = !!(process.env.TAVILY_API_KEY || process.env.TAVILY_API_KEYS);
+  if (hasTavilyKey && !cfg.search.includes("tavily")) {
+    cfg.search = [...cfg.search, "tavily"].slice(0, 3) as any;
+  }
+  return cfg;
 }
 export function normalizeUrl(raw: string): string {
   const u = new URL(raw);
@@ -190,14 +195,21 @@ export function extractDocument(d: Download) {
   };
 }
 export function sourceType(host: string): string {
-  if (host === "wikipedia.org" || host.endsWith(".wikipedia.org"))
+  const h = host.replace(/^www\./, "");
+  if (h === "wikipedia.org" || h.endsWith(".wikipedia.org"))
     return "encyclopedia";
-  if (host.endsWith(".gov") || host.endsWith(".gov.uk")) return "government";
-  if (host.endsWith(".edu") || host.endsWith(".ac.uk")) return "university";
-  if (/(^|\.)(si.edu|britishmuseum.org|metmuseum.org)$/.test(host))
+  if (h.endsWith(".gov") || h.endsWith(".gov.uk")) return "government";
+  if (h.endsWith(".edu") || h.endsWith(".ac.uk")) return "university";
+  if (/(^|\.)(si.edu|britishmuseum.org|metmuseum.org)$/.test(h))
     return "museum";
-  if (/(^|\.)(esa.int|cern.ch|science.nasa.gov)$/.test(host))
+  if (/(^|\.)(esa.int|cern.ch|science.nasa.gov)$/.test(h))
     return "scientific";
+  if (
+    /(^|\.)(reuters\.com|apnews\.com|bbc\.com|bbc\.co\.uk|cnbc\.com|bloomberg\.com|ft\.com|wsj\.com|economist\.com|forbes\.com|fortune\.com|techcrunch\.com|arstechnica\.com|theverge\.com|wired\.com|technologyreview\.com|venturebeat\.com|coindesk\.com|cointelegraph\.com|entrepreneur\.com|inc\.com|hbr\.org|nature\.com|science\.org|ieee\.org|acm\.org|arxiv\.org|github\.com|openai\.com|anthropic\.com|deepmind\.google|blog\.google|microsoft\.com|aws\.amazon\.com|nvidia\.com|dev\.to|news\.ycombinator\.com)$/.test(
+      h,
+    )
+  )
+    return "publication";
   return "web";
 }
 export async function retrieveSource(
@@ -290,7 +302,9 @@ export function searchAdapters(): SearchAdapter[] {
     {
       id: "tavily",
       async search(q, signal) {
-        const key = process.env.TAVILY_API_KEY;
+        const rawKey =
+          process.env.TAVILY_API_KEY || process.env.TAVILY_API_KEYS || "";
+        const key = rawKey.split(/[,;\s]+/)[0]?.trim();
         if (!key) return [];
         const r = await fetch("https://api.tavily.com/search", {
           method: "POST",
@@ -299,6 +313,7 @@ export function searchAdapters(): SearchAdapter[] {
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
+            api_key: key,
             query: q,
             max_results: 8,
             include_answer: false,

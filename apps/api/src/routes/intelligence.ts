@@ -258,6 +258,26 @@ export async function intelligenceRoutes(app: FastifyInstance) {
           "DELETE FROM intelligence_artifacts WHERE production_id=$1 AND stage='verification'",
           [id],
         );
+      if (stage === "story-writer") {
+        await query(
+          `DELETE FROM intelligence_artifacts WHERE production_id=$1 AND stage IN ('writer','hooks','critic')`,
+          [id],
+        );
+        await query(
+          "UPDATE story_scripts SET revision_cycles=0, approved_version_id=NULL WHERE production_id=$1",
+          [id],
+        );
+      }
+      if (stage === "hook-specialist")
+        await query(
+          `DELETE FROM intelligence_artifacts WHERE production_id=$1 AND stage IN ('hooks','critic')`,
+          [id],
+        );
+      if (stage === "script-critic")
+        await query(
+          "DELETE FROM intelligence_artifacts WHERE production_id=$1 AND stage='critic'",
+          [id],
+        );
       const result = await enqueue(BOTS[stage].queue, {
         productionId: id,
         stage,
@@ -272,6 +292,138 @@ export async function intelligenceRoutes(app: FastifyInstance) {
         data: { stage, ...result },
       });
       return result;
+    },
+  );
+  app.post<{ Params: { id: string } }>(
+    "/api/intelligence/:id/approve-claims",
+    { preHandler: requireRole("editor") },
+    async (req, reply) => {
+      const id = uuid.parse(req.params.id);
+      const body = z
+        .object({ claimKeys: z.array(z.string()).max(60).optional() })
+        .parse(req.body ?? {});
+      const p = await getProduction(id);
+      if (!p) return reply.code(404).send({ error: "not found" });
+      if (p.state !== "NEEDS_MANUAL_REVIEW")
+        return reply
+          .code(409)
+          .send({ error: `production is ${p.state}, expected NEEDS_MANUAL_REVIEW` });
+      const actor = `user:${req.user!.id}`;
+      const approvedCount = await withTransaction(async (db) => {
+        const res = body.claimKeys?.length
+          ? await query(
+              `UPDATE verified_claims SET status='confirmed', verification_status='VERIFIED', verified_by=$2
+               WHERE production_id=$1 AND claim_key = ANY($3::text[]) AND verification_status IN ('REQUIRES_MANUAL_REVIEW','PARTIALLY_VERIFIED')
+               RETURNING id`,
+              [id, actor, body.claimKeys],
+              db,
+            )
+          : await query(
+              `UPDATE verified_claims SET status='confirmed', verification_status='VERIFIED', verified_by=$2
+               WHERE production_id=$1 AND verification_status IN ('REQUIRES_MANUAL_REVIEW','PARTIALLY_VERIFIED')
+               RETURNING id`,
+              [id, actor],
+              db,
+            );
+        const total = await queryOne<{ n: number }>(
+          `SELECT count(*)::int AS n FROM verified_claims WHERE production_id=$1 AND verification_status='VERIFIED'`,
+          [id],
+          db,
+        );
+        if (!total?.n) return 0;
+        await transitionProduction(
+          id,
+          "VERIFIED",
+          { actor, reason: `human approved ${res.length} claim(s) for scripting` },
+          db,
+        );
+        return total.n;
+      });
+      if (!approvedCount)
+        return reply
+          .code(409)
+          .send({ error: "no verified or approvable claims found for this production" });
+      const job = await enqueue(BOTS["story-writer"].queue, {
+        productionId: id,
+        stage: "story-writer",
+        inputHash: digest({ approveClaims: Date.now(), id }),
+        payload: {},
+        requestedBy: actor,
+      });
+      await audit({
+        actor,
+        action: "intelligence.approve_claims",
+        entityType: "production",
+        entityId: id,
+        data: { approvedCount, jobId: job.jobId },
+        ip: req.ip,
+      });
+      return { ok: true, approvedCount, jobId: job.jobId };
+    },
+  );
+  app.post<{ Params: { id: string } }>(
+    "/api/intelligence/:id/approve-script",
+    { preHandler: requireRole("editor") },
+    async (req, reply) => {
+      const id = uuid.parse(req.params.id);
+      const body = z
+        .object({ versionId: uuid.optional() })
+        .parse(req.body ?? {});
+      const p = await getProduction(id);
+      if (!p) return reply.code(404).send({ error: "not found" });
+      if (
+        !["NEEDS_MANUAL_REVIEW", "SCRIPT_REVIEW", "SCRIPTING"].includes(
+          p.state,
+        )
+      )
+        return reply
+          .code(409)
+          .send({ error: `cannot approve script from ${p.state}` });
+      const actor = `user:${req.user!.id}`;
+      const approved = await withTransaction(async (db) => {
+        const v = body.versionId
+          ? await queryOne<{ id: string; script_id: string; version: number }>(
+              `SELECT v.id, v.script_id, v.version FROM script_versions v JOIN story_scripts s ON s.id=v.script_id WHERE s.production_id=$1 AND v.id=$2`,
+              [id, body.versionId],
+              db,
+            )
+          : await queryOne<{ id: string; script_id: string; version: number }>(
+              `SELECT v.id, v.script_id, v.version FROM script_versions v JOIN story_scripts s ON s.id=v.script_id WHERE s.production_id=$1 ORDER BY v.version DESC LIMIT 1`,
+              [id],
+              db,
+            );
+        if (!v) return undefined;
+        await query(
+          "UPDATE story_scripts SET approved_version_id=$2 WHERE id=$1",
+          [v.script_id, v.id],
+          db,
+        );
+        await transitionProduction(
+          id,
+          "SCRIPT_APPROVED",
+          { actor, reason: `human approved script v${v.version}` },
+          db,
+        );
+        return v;
+      });
+      if (!approved)
+        return reply.code(409).send({ error: "no script version found" });
+      const job = await enqueue(BOTS.storyboard.queue, {
+        productionId: id,
+        stage: "storyboard",
+        inputHash: digest({ approveScript: Date.now(), versionId: approved.id }),
+        payload: {},
+        requestedBy: actor,
+      });
+      await audit({
+        actor,
+        action: "intelligence.approve_script",
+        entityType: "production",
+        entityId: id,
+        data: { versionId: approved.id, version: approved.version, jobId: job.jobId },
+        ip: req.ip,
+      });
+      return { ok: true, versionId: approved.id, version: approved.version, jobId: job.jobId };
     },
   );
   app.put<{ Params: { id: string } }>(

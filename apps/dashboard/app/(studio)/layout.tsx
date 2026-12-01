@@ -25,7 +25,9 @@ export default function StudioLayout({ children }: { children: React.ReactNode }
   useEffect(() => {
     api<{ user: { email: string; role: string } }>('/api/auth/me')
       .then((r) => setUser(r.user))
-      .catch(() => undefined); // api() redirects to /login on 401
+      .catch(() => {
+        window.location.href = '/login';
+      });
   }, []);
 
   const isActive = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));

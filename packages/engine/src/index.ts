@@ -13,6 +13,7 @@ export { ENVIRONMENTS, environmentDef, LIGHTING, type EnvironmentDef } from './e
 export * from './media/ffmpeg.js';
 export * from './media/audio.js';
 export * from './media/qa.js';
+export * from './media/shorts.js';
 export * from './render/encoder.js';
 export * from './render/lite.js';
 export * from './render/standard.js';

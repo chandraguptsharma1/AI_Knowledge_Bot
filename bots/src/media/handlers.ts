@@ -13,6 +13,7 @@ import {
   requireProduction, saveArtifact, type RenderSpecRow,
 } from './store.js';
 import { importAssetLibrary } from './assets.js';
+import { generateShortsArtifacts } from './shorts.js';
 
 /**
  * Media production workers (Phase 4/5). Dependency graph per production:
@@ -289,8 +290,23 @@ export const rendererHandler: BotHandler<{ specVersion: number; timelineHash: st
      RETURNING id`,
     [p.id, rel(final), art.sha256, size.width, size.height, tl.fps, tl.durationMs, soundtrack.file_path ? 'aac' : null, art.id],
   );
+  const encSetting = await getSetting<unknown>('render.encoder', 'libx264');
+  const encoder = typeof encSetting === 'string' ? encSetting : String((encSetting as { fallback?: string } | null)?.fallback ?? 'libx264');
+  const shortsResult = await generateShortsArtifacts({
+    production: p,
+    spec,
+    timeline: tl,
+    timelineHash: h,
+    finalVideoPath: final,
+    actor: `bot:${ctx.botId}`,
+    encoder,
+    signal: ctx.signal,
+  });
+  if (!shortsResult.skipped) {
+    await ctx.log('info', `generated ${shortsResult.shorts.length} YouTube Short(s) from ${Math.round(tl.durationMs / 1000)}s render`);
+  }
   const payload = { specVersion: spec.version, timelineHash: h, renderOutputId: ro!.id };
-  return { output: { final: rel(final), ...r }, next: [nextJob('quality-inspector', ctx, payload), nextJob('thumbnail', ctx, payload)] };
+  return { output: { final: rel(final), shorts: shortsResult.shorts, ...r }, next: [nextJob('quality-inspector', ctx, payload), nextJob('thumbnail', ctx, payload)] };
 };
 
 // ---------------------------------------------------------------------------

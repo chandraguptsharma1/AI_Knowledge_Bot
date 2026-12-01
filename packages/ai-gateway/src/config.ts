@@ -7,6 +7,7 @@ export const PROVIDERS = [
   "deepseek",
   "anthropic",
   "openrouter",
+  "groq",
   "local",
 ] as const;
 export const providerSchema = z
@@ -43,7 +44,7 @@ export const assignmentSchema = z
 export const configSchema = z
   .object({
     paused: z.boolean(),
-    providers: z.array(providerSchema).max(6),
+    providers: z.array(providerSchema).max(10),
     models: z.array(modelSchema).max(100),
     assignments: z.record(assignmentSchema),
     dailyUsd: z.number().finite().nonnegative(),
@@ -98,16 +99,20 @@ const endpoints: Record<ProviderId, string> = {
   deepseek: "https://api.deepseek.com",
   anthropic: "https://api.anthropic.com/v1",
   openrouter: "https://openrouter.ai/api/v1",
+  groq: "https://api.groq.com/openai/v1",
   local: "",
 };
 export function deployment(id: ProviderId) {
   loadEnv();
   const prefix = `AI_${id.toUpperCase()}`;
   const base = process.env[`${prefix}_BASE_URL`] || endpoints[id];
-  const key =
+  const rawKey =
     process.env[`${prefix}_API_KEY`] ||
+    process.env[`${prefix}_API_KEYS`] ||
     process.env[`${id.toUpperCase()}_API_KEY`] ||
+    process.env[`${id.toUpperCase()}_API_KEYS`] ||
     "";
+  const key = rawKey.split(/[,;\s]+/)[0]?.trim() || "";
   if (base) {
     const u = new URL(base);
     if (

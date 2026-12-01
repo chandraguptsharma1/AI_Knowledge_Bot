@@ -50,10 +50,20 @@ export async function topicRoutes(app: FastifyInstance) {
   // Approve a topic → create a production (human decision).
   app.post<{ Params: { id: string } }>('/api/topics/:id/approve', { preHandler: requireRole('editor') }, async (req, reply) => {
     const id = uuid.parse(req.params.id);
-    const body = z.object({ title: z.string().min(3).max(200).optional() }).parse(req.body ?? {});
+    const body = z
+      .object({
+        title: z.string().min(3).max(200).optional(),
+        format: z.enum(['short', 'extended_short', 'educational', 'long_form']).optional(),
+        targetDurationS: z.number().int().min(15).max(1200).optional(),
+      })
+      .parse(req.body ?? {});
     const actor = `user:${req.user!.id}`;
     try {
-      const r = await promoteTopic(id, actor, { titleOverride: body.title });
+      const r = await promoteTopic(id, actor, {
+        titleOverride: body.title,
+        format: body.format,
+        targetDurationS: body.targetDurationS,
+      });
       await audit({ actor, action: 'topic.approve', entityType: 'topic', entityId: id, data: { productionId: r.productionId }, ip: req.ip });
       // Hand off to Research only once that bot exists; otherwise the production waits at SCORED.
       let queued: string | null = null;

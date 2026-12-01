@@ -114,7 +114,7 @@ export default function TrendsPage() {
         <div>
           <h1 className="page-title">Trend Explorer</h1>
           <p className="page-sub">
-            Topics discovered from allowlisted feeds, scored by Topic Intelligence (deterministic <span className="mono">heuristic-v1</span>).
+            Niche-filtered trends for <b>Students</b>, <b>Gen Z Traders</b>, <b>Businessmen</b>, <b>Money-Making</b>, and <b>IT &amp; AI</b> (<span className="mono">heuristic-v1</span>). Off-niche topics are auto-rejected.
           </p>
         </div>
         <div className="row wrap">

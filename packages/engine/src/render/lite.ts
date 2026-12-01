@@ -68,9 +68,14 @@ class FramePool {
   private workers: Worker[] = [];
   private waiting = new Map<number, { res: (v: { pixels: Buffer; rasterMs: number }) => void; rej: (e: Error) => void }>();
   private rr = 0;
+  private closed = false;
 
   constructor(n: number, data: object) {
     const url = new URL('./frame-worker-entry.mjs', import.meta.url);
+    const failAll = (err: Error) => {
+      for (const [, p] of this.waiting) p.rej(err);
+      this.waiting.clear();
+    };
     for (let i = 0; i < n; i++) {
       const w = new Worker(url, { workerData: data });
       w.on('message', (m: { frame: number; pixels?: ArrayBuffer; error?: string; rasterMs?: number }) => {
@@ -80,15 +85,16 @@ class FramePool {
         if (m.error) p.rej(new Error(m.error));
         else p.res({ pixels: Buffer.from(m.pixels!), rasterMs: m.rasterMs ?? 0 });
       });
-      w.on('error', (e) => {
-        for (const [, p] of this.waiting) p.rej(e);
-        this.waiting.clear();
+      w.on('error', failAll);
+      w.on('exit', (code) => {
+        if (!this.closed && code !== 0) failAll(new Error(`frame worker exited unexpectedly with code ${code}`));
       });
       this.workers.push(w);
     }
   }
 
   frame(f: number): Promise<{ pixels: Buffer; rasterMs: number }> {
+    if (this.closed) return Promise.reject(new Error('frame pool closed'));
     return new Promise((res, rej) => {
       this.waiting.set(f, { res, rej });
       this.workers[this.rr++ % this.workers.length]!.postMessage({ frame: f });
@@ -96,6 +102,7 @@ class FramePool {
   }
 
   async close() {
+    this.closed = true;
     await Promise.all(this.workers.map((w) => w.terminate()));
   }
 }

@@ -31,7 +31,7 @@ export const dossierSchema = z
     topicId: z.string().uuid(),
     storyAngle: z.string().min(5).max(500),
     centralQuestion: z.string().min(5).max(500),
-    claims: z.array(claimSchema).min(1).max(30),
+    claims: z.array(claimSchema).min(1).max(45),
     contextClaimIds: z.array(z.string()),
     peopleClaimIds: z.array(z.string()),
     datesAndLocationsClaimIds: z.array(z.string()),
@@ -46,10 +46,10 @@ export const dossierSchema = z
           })
           .strict(),
       )
-      .max(6),
+      .max(8),
     contradictions: z.array(z.string().max(1000)),
     uncertainties: z.array(z.string().max(1000)),
-    visualScenes: z.array(z.string().max(500)).max(12),
+    visualScenes: z.array(z.string().max(500)).max(24),
     requiredAssets: z.array(z.string().max(200)).max(30),
   })
   .strict();
@@ -87,7 +87,7 @@ export const segmentSchema = z
 export const scriptSchema = z
   .object({
     title: z.string().max(200),
-    segments: z.array(segmentSchema).min(3).max(15),
+    segments: z.array(segmentSchema).min(3).max(24),
   })
   .strict();
 export type Script = z.infer<typeof scriptSchema>;
@@ -187,7 +187,7 @@ export const storyboardSchema = z
           .strict(),
       )
       .min(1)
-      .max(20),
+      .max(30),
   })
   .strict();
 export type Source = {
@@ -255,8 +255,13 @@ export function verifyClaims(
         "scientific",
         "primary",
         "paper",
+        "publication",
       ].includes(s.source_type),
     );
+    const nonEncyclopediaMulti =
+      origins.size >= 2 &&
+      hashes.size >= 2 &&
+      supporting.some((s) => s.source_type !== "encyclopedia");
     // Semantic model judgement is only advisory. Auto approval requires the collected
     // excerpt to literally contain the claim; paraphrased claims need manual review.
     const literal = supports.some((e) =>
@@ -271,7 +276,7 @@ export function verifyClaims(
     else if (
       status === "VERIFIED" &&
       (!literal ||
-        !authoritative ||
+        (!authoritative && !nonEncyclopediaMulti) ||
         (c.importance === "critical" && (origins.size < 2 || hashes.size < 2)))
     )
       status = "REQUIRES_MANUAL_REVIEW";

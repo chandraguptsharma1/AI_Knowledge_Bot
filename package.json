@@ -12,8 +12,11 @@
     "node": ">=20.10"
   },
   "scripts": {
-    "infra:up": "docker compose up -d postgres redis",
-    "infra:down": "docker compose down",
+    "start": "node scripts/start-all.mjs",
+    "start:all": "node scripts/start-all.mjs",
+    "infra:up": "node scripts/infra.mjs start",
+    "infra:down": "node scripts/infra.mjs stop",
+    "infra:status": "node scripts/infra.mjs status",
     "db:migrate": "tsx packages/database/src/cli/migrate.ts",
     "api": "tsx watch apps/api/src/server.ts",
     "api:start": "tsx apps/api/src/server.ts",

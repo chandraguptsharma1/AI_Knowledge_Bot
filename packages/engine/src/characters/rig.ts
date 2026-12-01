@@ -362,7 +362,7 @@ function face(look: CharacterLook, f: Face, pose: Pose, blink: number, R: number
   s += brow(xFar, 1, f.browAsym) + brow(xNear, -1, 0);
   s += `<path d="M${r1(fx + 6)} ${r1(R * 0.12)} q8 10 -2 14" fill="none" stroke="${shade(look.skin, -0.3)}" stroke-width="4" stroke-linecap="round"/>`;
   s += `<g transform="translate(${r1(fx - 22)} 0)">${mouthPath(f.mouth, pose.mouthOpen, R)}</g>`;
-  s += `<ellipse cx="${r1(fx + eyeSep / 2 + 18)}" cy="${r1(R * 0.25)}" rx="11" ry="6" fill="#ff8a8a" opacity="0.28"/>`;
+  s += `<ellipse cx="${r1(fx + eyeSep / 2 + 18)}" cy="${r1(R * 0.25)}" rx="11" ry="6" fill="#ff8a8a" fill-opacity="0.28"/>`;
   const a = look.accessories;
   if (a.includes('glasses') || a.includes('round_glasses')) {
     const round = a.includes('round_glasses');
@@ -474,7 +474,7 @@ export function drawCharacter(look: CharacterLook, st: CharacterFrameState): Dra
 
   let svg = '';
   // shadow
-  svg += `<ellipse cx="0" cy="6" rx="${r1(92 - Math.max(0, -p.bodyY) * 0.6)}" ry="16" fill="#000" opacity="0.18"/>`;
+  svg += `<ellipse cx="0" cy="6" rx="${r1(92 - Math.max(0, -p.bodyY) * 0.6)}" ry="16" fill="#000" fill-opacity="0.18"/>`;
   // back arm
   svg += strokePath([sB.x, sB.y, armB.kx, armB.ky, armB.ex, armB.ey], shade(sleeve, -0.18), 34);
   svg += `<circle cx="${r1(armB.ex)}" cy="${r1(armB.ey)}" r="18" fill="${shade(skin, -0.12)}" stroke="${OUT}" stroke-width="5"/>`;

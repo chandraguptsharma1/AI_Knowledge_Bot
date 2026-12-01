@@ -17,7 +17,7 @@ function appear(p: number, start: number, end: number): number {
 }
 
 export function drawDiagram(d: Diagram, p: number): string {
-  const a = appear(p, d.start, d.end);
+  const a = r1(appear(p, d.start, d.end));
   if (a <= 0) return '';
   const pop = ease.outBack(clamp(invLerp(d.start, d.start + 0.08, p)));
   switch (d.type) {
@@ -41,7 +41,7 @@ export function drawDiagram(d: Diagram, p: number): string {
       const x0 = 120;
       const x1 = STAGE_W - 120;
       const draw = ease.inOutCubic(clamp(invLerp(d.start, d.start + (d.end - d.start) * 0.5, p)));
-      let s = `<g opacity="${r1(a)}"><path d="M${x0} ${d.y} L${r1(x0 + (x1 - x0) * draw)} ${d.y}" stroke="#fff" stroke-width="14" stroke-linecap="round"/><path d="M${x0} ${d.y} L${r1(x0 + (x1 - x0) * draw)} ${d.y}" stroke="${OUT}" stroke-width="4" stroke-linecap="round" opacity="0.3"/>`;
+      let s = `<g opacity="${r1(a)}"><path d="M${x0} ${d.y} L${r1(x0 + (x1 - x0) * draw)} ${d.y}" stroke="#fff" stroke-width="14" stroke-linecap="round"/><path d="M${x0} ${d.y} L${r1(x0 + (x1 - x0) * draw)} ${d.y}" stroke="${OUT}" stroke-width="4" stroke-linecap="round" stroke-opacity="0.3"/>`;
       d.items.forEach((it, i) => {
         const x = x0 + ((x1 - x0) * i) / (n - 1);
         const show = clamp((draw * (n - 1) - i + 0.6) * 2.5);

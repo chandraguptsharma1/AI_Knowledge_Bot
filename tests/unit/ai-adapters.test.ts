@@ -14,7 +14,7 @@ const model: Model = {
 };
 afterEach(() => vi.unstubAllGlobals());
 describe("provider wire contracts (mock HTTP only)", () => {
-  it.each(["openai", "deepseek", "openrouter", "local"] as ProviderId[])(
+  it.each(["openai", "deepseek", "openrouter", "groq", "local"] as ProviderId[])(
     "serializes the configured chat contract for %s",
     async (id) => {
       const fn = vi.fn(async (_url: any, init: any) => {

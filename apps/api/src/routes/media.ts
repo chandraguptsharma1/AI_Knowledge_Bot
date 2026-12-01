@@ -1,16 +1,18 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
-import { createReadStream, existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { randomUUID, createHash } from 'node:crypto';
 import { z } from 'zod';
 import { audit, getProduction, getSetting, query, queryOne, repoRoot, setSetting, transitionProduction } from '@tkt/database';
 import {
   audioDurationMs, capabilityRegistry, CompileError, compileVideo, DEFAULT_SARVAM_CONFIG, normalizeNarration, SARVAM_DOCS, sarvamCostInr, SarvamError,
-  sarvamTts, validateSarvamConfig, videoSpecSchema, type RegistryAsset, type RenderPreset, type SarvamConfig,
+  sarvamTts, validateSarvamConfig, videoSpecSchema, type RegistryAsset, type RenderPreset, type SarvamConfig, type Timeline,
 } from '@tkt/engine';
 import { enqueue, getQueue } from '@tkt/queue-sdk';
 import { BOTS } from '@tkt/shared-types';
 import { requireRole } from '../auth.js';
+import { generateShortsArtifacts } from '../../../../bots/src/media/shorts.js';
+import { latestSpec } from '../../../../bots/src/media/store.js';
 
 const uuid = z.string().regex(/^[0-9a-f-]{36}$/);
 const root = () => repoRoot();
@@ -273,6 +275,50 @@ export async function mediaRoutes(app: FastifyInstance) {
   app.post<{ Params: { id: string } }>('/api/scene-exceptions/:id/dismiss', { preHandler: requireRole('editor') }, async (req) => {
     await query(`UPDATE scene_exceptions SET status = 'dismissed', resolved_by = $2, resolved_at = now() WHERE id = $1`, [uuid.parse(req.params.id), `user:${req.user!.id}`]);
     return { ok: true };
+  });
+
+  /** Slice YouTube Shorts (25-58s vertical clips + SRT) from a rendered production video. */
+  app.post<{ Params: { id: string } }>('/api/productions/:id/shorts', { preHandler: requireRole('editor') }, async (req, reply) => {
+    const id = uuid.parse(req.params.id);
+    const body = z
+      .object({
+        maxShorts: z.number().int().min(1).max(10).optional(),
+        minSeconds: z.number().min(5).max(58).optional(),
+        maxSeconds: z.number().min(10).max(59).optional(),
+        targetSeconds: z.number().min(10).max(58).optional(),
+        force: z.boolean().optional(),
+      })
+      .parse(req.body ?? {});
+    const p = await getProduction(id);
+    if (!p) return reply.code(404).send({ error: 'not found' });
+    const finalArt = await queryOne<{ file_path: string | null; input_hash: string }>(
+      `SELECT file_path, input_hash FROM media_artifacts WHERE production_id = $1 AND kind = 'final' ORDER BY version DESC LIMIT 1`,
+      [id],
+    );
+    const tlArt = await queryOne<{ file_path: string | null; input_hash: string }>(
+      `SELECT file_path, input_hash FROM media_artifacts WHERE production_id = $1 AND kind = 'timeline' ORDER BY version DESC LIMIT 1`,
+      [id],
+    );
+    const finalFile = safeFile(finalArt?.file_path);
+    const tlFile = safeFile(tlArt?.file_path);
+    if (!finalFile || !tlFile) return reply.code(409).send({ error: 'final video and timeline are required before generating Shorts' });
+    const spec = await latestSpec(id);
+    const timeline = JSON.parse(readFileSync(tlFile, 'utf8')) as Timeline;
+    const encSetting = await getSetting<unknown>('render.encoder', 'libx264');
+    const encoder = typeof encSetting === 'string' ? encSetting : String((encSetting as { fallback?: string } | null)?.fallback ?? 'libx264');
+    const actor = `user:${req.user!.id}`;
+    const result = await generateShortsArtifacts({
+      production: p,
+      spec,
+      timeline,
+      timelineHash: tlArt!.input_hash,
+      finalVideoPath: finalFile,
+      actor,
+      encoder,
+      overrides: { ...body, force: body.force ?? true },
+    });
+    await audit({ actor, action: 'production.generate_shorts', entityType: 'production', entityId: id, data: { count: result.shorts.length }, ip: req.ip });
+    return { ok: true, ...result };
   });
 
   // ---------------- Render queue ----------------

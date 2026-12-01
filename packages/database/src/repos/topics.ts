@@ -327,10 +327,29 @@ export class TopicPromotionError extends Error {
  * The production enters at DISCOVERED and is moved to SCORED with the
  * topic's score recorded in the transition reason.
  */
+export async function resolveDefaultProductionShape(
+  formatOverride?: string,
+  durationOverride?: number,
+  db: Queryable = getPool(),
+): Promise<{ format: string; targetDurationS: number }> {
+  const defaultFormat = formatOverride ?? (await getSetting<string>('production.default_format', 'long_form', db));
+  const format = ['short', 'extended_short', 'educational', 'long_form'].includes(defaultFormat) ? defaultFormat : 'long_form';
+  if (durationOverride != null) return { format, targetDurationS: durationOverride };
+  if (format === 'short') {
+    const shortCfg = await getSetting<{ target?: number }>('production.short_duration_s', { target: 45 }, db);
+    return { format, targetDurationS: Number(shortCfg?.target ?? 45) };
+  }
+  if (format === 'extended_short') {
+    return { format, targetDurationS: 90 };
+  }
+  const longCfg = await getSetting<{ target?: number }>('production.long_duration_s', { target: 178 }, db);
+  return { format, targetDurationS: Number(longCfg?.target ?? 178) };
+}
+
 export async function promoteTopic(
   topicId: string,
   actor: string,
-  opts: { titleOverride?: string; priority?: number } = {},
+  opts: { titleOverride?: string; priority?: number; format?: string; targetDurationS?: number } = {},
 ): Promise<{ topic: TopicRow; productionId: string; productionCode: string }> {
   const claimed = await queryOne<TopicRow & { old_status: TopicRow['status'] }>(
     `UPDATE topics t SET status = 'in_production', decided_by = $2, updated_at = now()
@@ -345,7 +364,17 @@ export async function promoteTopic(
     throw new TopicPromotionError(`topic is ${t.status}; only new/scored/qualified topics can be promoted`, 'CONFLICT');
   }
   try {
-    const p = await createProduction({ title: opts.titleOverride ?? claimed.title, topicId, priority: opts.priority }, actor);
+    const shape = await resolveDefaultProductionShape(opts.format, opts.targetDurationS);
+    const p = await createProduction(
+      {
+        title: opts.titleOverride ?? claimed.title,
+        topicId,
+        priority: opts.priority,
+        format: shape.format,
+        targetDurationS: shape.targetDurationS,
+      },
+      actor,
+    );
     await transitionProduction(p.id, 'SCORED', {
       actor,
       reason: `from topic (score ${claimed.total_score ?? 'n/a'}, ${claimed.score_method ?? 'unscored'})`,

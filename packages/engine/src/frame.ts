@@ -182,8 +182,8 @@ function sceneSvg(cv: CompiledVideo, tl: Timeline, sceneIndex: number, frame: nu
 
   if (mode === 'full') {
     const L = LIGHTING[scene.lighting as LightingKey] ?? LIGHTING.day;
-    if (L.opacity > 0) s += `<rect width="${STAGE_W}" height="${STAGE_H}" fill="${L.tint}" opacity="${L.opacity}"/>`;
-    s += `<rect width="${STAGE_W}" height="${STAGE_H}" fill="url(#vig)" opacity="${L.vignette}"/>`;
+    if (L.opacity > 0) s += `<rect width="${STAGE_W}" height="${STAGE_H}" fill="${L.tint}" fill-opacity="${L.opacity}"/>`;
+    s += `<rect width="${STAGE_W}" height="${STAGE_H}" fill="url(#vig)" fill-opacity="${L.vignette}"/>`;
   }
   if (diagrams) for (const d of scene.spec.diagrams) if (d.type !== 'label' && d.type !== 'arrow') s += drawDiagram(d, p);
   return s;
@@ -210,14 +210,19 @@ export function renderFrameSvg(cv: CompiledVideo, tl: Timeline, frame: number, o
   if (i > 0 && tf > 0 && into < tf) {
     const k = into / tf;
     const prev = sceneSvg(cv, tl, i - 1, frame, mode, dg);
-    if (tr === 'fade') body = `${prev}<g opacity="${r1(ease.inOutSine(k) * 100) / 100}">${body}</g>`;
-    else if (tr === 'dip_to_black') {
+    if (tr === 'fade') {
+      const op = Math.round(ease.inOutSine(k) * 100) / 100;
+      body = op >= 0.02 ? `${prev}<g opacity="${op}">${body}</g>` : prev;
+    } else if (tr === 'dip_to_black') {
       const half = k < 0.5;
       const a = half ? k * 2 : (1 - k) * 2;
-      body = `${half ? prev : body}<rect width="${STAGE_W}" height="${STAGE_H}" fill="#000" opacity="${r1(ease.inOutSine(a) * 100) / 100}"/>`;
+      const op = Math.round(ease.inOutSine(a) * 100) / 100;
+      body = `${half ? prev : body}${op >= 0.02 ? `<rect width="${STAGE_W}" height="${STAGE_H}" fill="#000" fill-opacity="${op}"/>` : ''}`;
     } else if (tr === 'wipe') {
+      // Sweep incoming scene over outgoing scene with a gold divider instead of
+      // <clipPath>, avoiding a resvg Rust panic (geom.rs) on clipped multi-layer props.
       const x = r1(STAGE_W * ease.inOutCubic(k));
-      body = `${prev}<defs><clipPath id="wipe${frame}"><rect x="0" y="0" width="${x}" height="${STAGE_H}"/></clipPath></defs><g clip-path="url(#wipe${frame})">${body}</g><rect x="${x - 10}" y="0" width="20" height="${STAGE_H}" fill="#f2b84b"/>`;
+      body = `${prev}<g transform="translate(${r1(x - STAGE_W)} 0)">${body}</g><rect x="${x - 10}" y="0" width="20" height="${STAGE_H}" fill="#f2b84b"/>`;
     } else if (tr === 'slide') {
       const off = r1(STAGE_W * ease.inOutCubic(k));
       body = `<g transform="translate(${-off} 0)">${prev}</g><g transform="translate(${r1(STAGE_W - off)} 0)">${body}</g>`;

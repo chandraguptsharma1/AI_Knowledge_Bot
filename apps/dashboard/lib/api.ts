@@ -26,7 +26,7 @@ export async function api<T = any>(path: string, init: { method?: string; body?:
   } catch {
     data = text;
   }
-  if (res.status === 401 && typeof window !== 'undefined' && !path.startsWith('/api/auth/')) {
+  if (res.status === 401 && typeof window !== 'undefined' && path !== '/api/auth/login') {
     window.location.href = '/login';
   }
   if (!res.ok) throw new ApiError(res.status, data?.error ?? res.statusText, data);
